@@ -1,0 +1,157 @@
+<template s-if="!isMobile">
+  <aside
+    class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col h-full"
+  >
+    <!-- Explorer Head -->
+    <div class="flex flex-col border-b border-slate-800">
+      <div
+        class="px-4 py-3 flex items-center justify-between group cursor-default bg-slate-900/40"
+      >
+        <!-- workspace name -->
+        <div class="flex items-center gap-2 min-w-0">
+          <svg
+            class="w-3.5 h-3.5 text-slate-500 shrink-0"
+            fill="currentColor"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 640 640"
+          >
+            <path
+              d="M80 88C80 74.7 69.3 64 56 64C42.7 64 32 74.7 32 88L32 456C32 486.9 57.1 512 88 512L272 512L272 464L88 464C83.6 464 80 460.4 80 456L80 224L272 224L272 176L80 176L80 88zM368 288L560 288C586.5 288 608 266.5 608 240L608 144C608 117.5 586.5 96 560 96L477.3 96C468.8 96 460.7 92.6 454.7 86.6L446.1 78C437.1 69 424.9 63.9 412.2 63.9L368 64C341.5 64 320 85.5 320 112L320 240C320 266.5 341.5 288 368 288zM368 576L560 576C586.5 576 608 554.5 608 528L608 432C608 405.5 586.5 384 560 384L477.3 384C468.8 384 460.7 380.6 454.7 374.6L446.1 366C437.1 357 424.9 351.9 412.2 351.9L368 352C341.5 352 320 373.5 320 400L320 528C320 554.5 341.5 576 368 576z"
+            />
+          </svg>
+          <span
+            class="text-xs font-semibold text-slate-300 truncate uppercase tracking-tight"
+            s-text="workspaceName || 'No Folder Open'"
+          >
+            Loading...
+          </span>
+        </div>
+
+        <!-- button actions new file/folder -->
+        <div
+          class="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
+        >
+          <button
+            aria-label="new file"
+            class="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-cyan-400 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-3.5 h-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
+            </svg>
+          </button>
+          <button
+            aria-label="new folder"
+            class="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-cyan-400 transition-colors"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-3.5 h-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-4 py-1 bg-slate-800/30 flex items-center">
+        <span
+          class="text-[9px] font-black text-slate-600 uppercase tracking-[0.2em]"
+        >
+          Explorer
+        </span>
+      </div>
+    </div>
+
+    <!-- EXPLORER BODY - FILES AND FOLDERS -->
+    <div class="flex-1 overflow-y-auto py-2 bg-slate-950/50">
+      <template s-for="item in files">
+        <div class="relative">
+          <template s-if="item.isVisible">
+            <!-- folder or file -->
+            <div
+              on:click="handleExplorerClikAction(item)"
+              s-class="activeFile?.id === item.id ? 'bg-slate-800 text-cyan-400 border-cyan-500' : 'text-slate-400 hover:text-slate-200'"
+              class="group flex items-center gap-2 px-2 py-0.5 hover:bg-slate-800/50 cursor-pointer select-none transition-all border-l-2 border-transparent"
+            >
+
+              <div class="flex self-stretch shrink-0">
+                <template
+                  s-for="i in Array.from({ length: item.depth }, (_, i) => i)"
+                >
+                  <div
+                    class="w-4 h-full border-r border-slate-800/60 ml-1"
+                  ></div>
+                </template>
+              </div>
+
+              <div class="flex items-center justify-center w-4 h-4 shrink-0">
+                <span
+                  s-show="item.type === 'folder'"
+                  class="text-[8px] transition-transform duration-200 transform"
+                  s-class="item.isOpen ? 'rotate-90 text-slate-300' : 'text-slate-500'"
+                >
+                  ▶
+                </span>
+              </div>
+
+              <svg
+                s-show="item.type === 'folder'"
+                class="w-4 h-4 shrink-0 transition-colors"
+                s-class="item.isOpen ? 'text-amber-600' : 'text-slate-500'"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"
+                ></path>
+              </svg>
+
+              <svg
+                s-show="item.type === 'file'"
+                class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-cyan-500"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                ></path>
+              </svg>
+
+              <span
+                class="text-[13px] truncate font-medium tracking-tight"
+                s-text="item.name"
+              ></span>
+              <span
+                s-show="item.isModified"
+                class="w-2 h-2 ml-2 rounded-full bg-cyan-500 shadow-[0_0_8px_rgba(6,182,212,0.5)]"
+              ></span>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </aside>
+</template>

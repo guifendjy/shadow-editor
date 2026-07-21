@@ -1,0 +1,38 @@
+<div s-state="Workspace" s-effect="handleWindowResizeEffect"
+    class="bg-slate-950 text-slate-300 h-screen overflow-hidden flex flex-col font-sans">
+
+    <!-- SETUP SCREEN -->
+    {{> workspace-setup}}
+
+    <!-- APP WORKSPACE -->
+    <div s-show="isAppReady" style="display:none;" class="flex flex-col h-full">
+
+        <!-- EDITOR HEADER(APP BAR) -->
+        {{> app-header}}
+
+        <!-- Explorer and EDITORS -->
+        <div class="flex-1 flex overflow-hidden">
+
+            <!-- EXPLORER -->
+            {{> sidebar-explorer}}
+
+            <!-- OPEN EDITORS -->
+            <main id="viewing-area" class="flex-1 flex flex-row min-w-0 overflow-hidden">
+                <div class="flex-1 flex flex-col min-w-0 border-r border-slate-800">
+
+                    <!-- DEFAULT EDITORS AREA -->
+                    {{> default-view}}
+
+                    <!-- ACTIVE TABS AREA -->
+                    {{> editor-view}}
+
+                    <!-- TERMINAL -->
+                    {{> terminal}}
+                </div>
+                <!-- PREVIEW IFRAME -->
+                {{> preview}}
+            </main>
+
+        </div>
+    </div>
+</div>

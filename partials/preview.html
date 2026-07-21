@@ -1,0 +1,53 @@
+<!-- preview -->
+<aside
+  s-show="showPreview"
+  class="w-100 flex flex-col bg-slate-900 border-l border-slate-800"
+>
+  <div
+    class="h-9 flex items-center justify-between px-4 bg-slate-900 border-b border-slate-800 shrink-0"
+  >
+    <div class="flex items-center gap-2">
+      <span
+        class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-2"
+      >Preview</span>
+    </div>
+    <button
+      on:click="refreshPreview"
+      aria-label="Refresh Preview"
+      class="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-3.5 h-3.5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <div class="flex-1 bg-white relative">
+    <iframe
+      s-ref="preview"
+      id="preview-iframe"
+      class="w-full h-full border-none shadow-inner"
+      s-src="previewUrl"
+    ></iframe>
+
+    <div
+      s-show="!previewUrl"
+      class="absolute inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm"
+    >
+      <p class="text-[10px] text-slate-500 uppercase tracking-[0.2em]">Waiting
+        for server...
+      </p>
+    </div>
+  </div>
+</aside>
