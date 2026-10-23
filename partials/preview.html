@@ -1,20 +1,90 @@
 <!-- preview -->
-<aside
-  s-show="showPreview"
-  class="w-100 flex flex-col bg-slate-900 border-l border-slate-800"
->
+<aside s-show="showPreview" class="w-100 flex flex-col border border-slate-800">
   <div
-    class="h-9 flex items-center justify-between px-4 bg-slate-900 border-b border-slate-800 shrink-0"
+    class="h-10 flex items-center gap-3 px-3 shrink-0 border-b border-slate-800"
   >
-    <div class="flex items-center gap-2">
-      <span
-        class="text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-2"
-      >Preview</span>
+    <!-- go back preview -->
+    <button
+      disabled
+      aria-label="Back"
+      title="Back"
+      class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-3.5 h-3.5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M15 19l-7-7 7-7"
+        />
+      </svg>
+    </button>
+    <!-- go forward preview -->
+    <button
+      disabled
+      aria-label="Forward"
+      title="Forward"
+      class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-3.5 h-3.5"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M9 5l7 7-7 7"
+        />
+      </svg>
+    </button>
+    <div
+      class="flex-1 flex items-center gap-2 h-7 px-2.5 border border-slate-800 rounded text-slate-500 focus-within:border-cyan-500/50 transition-colors"
+    >
+      <svg
+        s-class="previewUrl && 'text-cyan-400' "
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-3.5 h-3.5 shrink-0"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="9" stroke-width="1.5" />
+        <path
+          stroke-width="1.5"
+          stroke-linecap="round"
+          d="M3 12h18M12 3a14 14 0 010 18m0-18a14 14 0 000 18"
+        />
+      </svg>
+
+      <!-- url input field/disabled for now-->
+      <input
+        type="url"
+        s-value="previewUrl"
+        disabled
+        aria-label="Preview address"
+        placeholder="Enter address"
+        class="w-full px-1 bg-transparent text-xs text-slate-300 placeholder:text-slate-600 outline-none"
+      />
     </div>
+
+    <!-- refresh iframe -->
     <button
       on:click="refreshPreview"
       aria-label="Refresh Preview"
-      class="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
+      class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -37,16 +107,17 @@
     <iframe
       s-ref="preview"
       id="preview-iframe"
+      title="Workspace preview"
       class="w-full h-full border-none shadow-inner"
       s-src="previewUrl"
     ></iframe>
 
     <div
       s-show="!previewUrl"
-      class="absolute inset-0 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm"
+      class="absolute inset-0 flex items-center justify-center bg-slate-950 backdrop-blur-sm"
     >
-      <p class="text-[10px] text-slate-500 uppercase tracking-[0.2em]">Waiting
-        for server...
+      <p class="text-[10px] text-slate-500 uppercase tracking-[0.2em]">
+        Waiting for server...
       </p>
     </div>
   </div>

@@ -1,25 +1,23 @@
 <template s-if="openTabs.length">
   <!-- VIEWING AREA -->
-  <div class="h-full flex flex-col overflow-hidden bg-slate-950">
+  <div class="h-full flex flex-col overflow-hidden">
     <!-- EDITOR HEAD -->
     <div
       class="h-9 flex items-center bg-slate-900/50 border-b border-slate-800 overflow-x-auto no-scrollbar shrink-0"
     >
       <template s-for="file in openTabs">
         <div
-          tabIndex="0"
-          s-key="file.id"
+          tabindex="0"
           draggable="true"
           on:click="handleFileClick(file)"
           on:dragstart="handleDragStart($event, file)"
           on:dragover="handleDragOver($event, file)"
-          on:dragend="handleDragStart"
+          on:dragend="handleDragEnd"
           on:drop="handleDrop($event, file)"
           class="px-4 h-full flex items-center gap-3 border-r border-slate-800 text-xs font-mono cursor-pointer transition-colors"
           s-class="activeFile?.id === file.id ? 'bg-slate-950 text-cyan-400' : 'bg-slate-900/50 text-slate-500 hover:text-slate-300'"
           s-style="dropTargetId === file.id && 'border-top:2px solid cyan;' "
         >
-
           <span
             s-class="!file.isPinned ? 'italic text-slate-400' : 'text-slate-200'"
             class="text-nowrap"
@@ -33,7 +31,8 @@
           ></span>
 
           <button
-            on:click="closeTab(file)"
+            on:click="closeTab(file, $event)"
+            aria-label="Close tab"
             class="hover:bg-slate-800 px-1 rounded hover:text-red-400 transition-colors text-slate-600"
           >
             ×
@@ -43,7 +42,7 @@
     </div>
     <!-- EDITOR BODY (VIEWING AREA) -->
     <div
-      class="flex-1 h-full grid grid-cols-1 grid-rows-1 size- overflow-hidden bg-slate-950"
+      class="flex-1 h-full grid grid-cols-1 grid-rows-1 min-h-0 overflow-hidden bg-slate-950"
     >
       <template s-for="file in openTabs">
         <div
@@ -56,19 +55,71 @@
               s-show="file.isSupported && file.viewType === 'text' "
               s-class="file.isReadOnly ? 'opacity-50 grayscale cursor-not-allowed' : ''"
               class="cm-target flex-1 bg-transparent px-4 py-4 outline-none resize-none font-mono text-sm leading-relaxed text-slate-300 placeholder-slate-700 size-full overflow-auto"
-            >
-            </div>
+            ></div>
 
+            <!-- NON-TEXT FILE VIEWERS | Media file preview -->
             <template s-if="file.viewType !== 'text'">
               <div
-                class="relative flex-1 bg-[#0b0e14] overflow-hidden flex flex-col group"
+                class="relative flex-1 min-w-0 min-h-0 bg-[#0b0e14] overflow-hidden flex flex-col"
               >
-                <div
-                  s-show="file?.viewType === 'image'"
-                  class="relative h-full w-full flex items-center justify-center p-12 overflow-auto custom-checkerboard"
-                >
-                  <!-- Image content handles here -->
-                </div>
+                <!-- IMAGE VIEWER -->
+                <template s-if="file.viewType === 'image'">
+                  <div
+                    class="flex-1 min-h-0 flex items-center justify-center p-8 overflow-auto custom-checkerboard"
+                  >
+                    <img
+                      s-src="file.previewUrl"
+                      alt="File preview"
+                      class="max-w-full max-h-full object-contain"
+                      draggable="false"
+                    />
+                  </div>
+                </template>
+
+                <!-- VIDEO VIEWER -->
+                <template s-if="file.viewType === 'video'">
+                  <div
+                    class="flex-1 min-h-0 flex items-center justify-center p-6"
+                  >
+                    <video
+                      s-src="file.previewUrl"
+                      controls
+                      preload="metadata"
+                      class="max-w-full max-h-full"
+                    ></video>
+                  </div>
+                </template>
+
+                <!-- AUDIO VIEWER -->
+                <template s-if="file.viewType === 'audio'">
+                  <div class="flex-1 flex items-center justify-center p-8">
+                    <audio
+                      s-src="file.previewUrl"
+                      controls
+                      preload="metadata"
+                      class="w-full max-w-xl"
+                    ></audio>
+                  </div>
+                </template>
+
+                <!-- PDF VIEWER -->
+                <template s-if="file.viewType === 'pdf'">
+                  <iframe
+                    s-src="file.previewUrl"
+                    s-title="file.name"
+                    class="w-full h-full border-0 bg-white"
+                  ></iframe>
+                </template>
+
+                <!-- UNSUPPORTED FORMAT -->
+                <template s-if="file.viewType === 'unsupported'">
+                  <div
+                    class="flex-1 flex flex-col items-center justify-center gap-3 text-slate-400"
+                  >
+                    <p class="text-sm">Preview unavailable</p>
+                    <p s-text="file.name" class="text-xs text-slate-500"></p>
+                  </div>
+                </template>
               </div>
             </template>
           </div>

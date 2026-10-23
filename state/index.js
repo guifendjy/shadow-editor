@@ -3,11 +3,13 @@ import workspaceModule from "./workspace.js";
 import shellModule from "./shell.js";
 import tabsModule from "./tabs.js";
 import editorModule from "./editor.js";
+import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 
 export default function () {
   return {
     // 1. Initial Local State Signatures
+    runtime: { boot: null, watcher: null, terminalOpened: false, disposables: [], saves: new Map(), opening: new Map(), openSequence: 0, syncing: new Set(), scanSequence: 0 },
     mode: null,
     isAppReady: false,
     WebContainerInstance: null,
@@ -49,12 +51,21 @@ export default function () {
       this.logToOutput("System", "Preview refreshed.", "info");
     },
     handleWindowResizeEffect() {
+      const observer = new ResizeObserver(() => {
+        if (this.runtime.terminalOpened && this.showTerminal) this.fitAddon.fit();
+      });
+      const terminal = document.getElementById("terminal-container");
+      if (terminal) observer.observe(terminal);
       const handler = this.$throttle(
         (e) => (this.isMobile = e.target.innerWidth < 768),
         250,
       );
-      window.onresize = handler;
-      return () => window.removeEventListener("resize", handler);
+      window.addEventListener("resize", handler);
+
+      return () => {
+        window.removeEventListener("resize", handler);
+        observer.disconnect();
+      };
     },
   };
 }

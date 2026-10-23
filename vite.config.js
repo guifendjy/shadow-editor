@@ -19,7 +19,7 @@ export default defineConfig({
   plugins: [
     tailwindcss(),
     handlebars({
-      partialDirectory: resolve(__dirname, "partials"),
+      partialDirectory: resolve(import.meta.dirname, "partials"),
     }),
   ],
 });

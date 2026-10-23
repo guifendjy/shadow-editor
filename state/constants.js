@@ -1,5 +1,5 @@
 export const SUPPORTED_EXTENSIONS = [
-  "txt",
+  "txt", "mjs", "yaml", "yml", "toml", "xml", "sh", "env",
   "md",
   "cjs",
   "js",
@@ -16,21 +16,35 @@ export const SUPPORTED_EXTENSIONS = [
 ];
 
 export const FILE_TYPE_MAP = {
-  image: ["png", "jpg", "jpeg", "gif", "svg", "webp", "ico"],
-  video: ["mp4", "webm", "ogg"],
-  audio: ["mp3", "wav", "ogg"],
+  image: ["png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "avif"],
+  video: ["mp4", "webm", "mov", "m4v"],
+  audio: ["mp3", "wav", "ogg", "oga", "opus", "m4a", "flac"],
   pdf: ["pdf"],
 };
 
 export const FILE_MIMETYPE_MAP = {
-  svg: "image/svg+xml",
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
-  webp: "image/webp",
   gif: "image/gif",
+  svg: "image/svg+xml",
+  webp: "image/webp",
+  ico: "image/x-icon",
+  avif: "image/avif",
+
   mp4: "video/mp4",
   webm: "video/webm",
+  mov: "video/quicktime",
+  m4v: "video/x-m4v",
+
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  oga: "audio/ogg",
+  ogg: "audio/ogg",
+  opus: "audio/ogg",
+  m4a: "audio/mp4",
+  flac: "audio/flac",
+
   pdf: "application/pdf",
 };
 
@@ -39,7 +53,6 @@ export const IGNORED_NAMES = [
   ".DS_Store",
   ".git",
   "node_modules",
-  "package-lock.json",
 ];
 
 export const TERMINAL_OPTIONS = {

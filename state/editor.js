@@ -14,7 +14,7 @@ export default {
 
     requestAnimationFrame(() => {
       const parent = document.getElementById(file.id);
-      if (!parent) return;
+      if (!parent || this.EditorInstances[file.id] || !this.openTabs.some(tab => tab.id === file.id)) return;
 
       this.EditorInstances[file.id] = new EditorView({
         doc: file.content,
@@ -41,30 +41,10 @@ export default {
             { dark: true },
           ),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              const newContent = update.state.doc.toString();
-              const triggerAutoSave = async () => {
-                try {
-                  await this.WebContainerInstance.fs.writeFile(
-                    `/${file.path}`,
-                    newContent,
-                  );
-                  const modifyFiles = (f) =>
-                    f.id === file.id
-                      ? { ...f, isModified: true, content: newContent }
-                      : f;
-                  this.openTabs = this.openTabs.map(modifyFiles);
-                  this.files = this.files.map(modifyFiles);
-                } catch (err) {
-                  console.error("Error saving file:", err);
-                  this.logToOutput(
-                    "File Save",
-                    `Failed to save "${file.name}": ${err.message}`,
-                    "error",
-                  );
-                }
-              };
-              this.$debounce(triggerAutoSave, 300)();
+            if (update.docChanged && !this.runtime.syncing.has(file.id)) {
+              const content = update.state.doc.toString();
+              this.updateFileContent(file.id, content, true);
+              this.queueFileSave(file, content);
             }
           }),
         ],
@@ -73,12 +53,53 @@ export default {
     });
   },
 
+  updateFileContent(id, content, isModified) {
+    const update = f => f.id === id ? { ...f, content, isModified } : f;
+    this.openTabs = this.openTabs.map(update);
+    this.files = this.files.map(update);
+    if (this.activeFile?.id === id) this.activeFile = update(this.activeFile);
+  },
+
+  queueFileSave(file, content) {
+    let save = this.runtime.saves.get(file.id);
+    if (!save) {
+      save = { timer: null, chain: Promise.resolve(), content, dirty: true };
+      this.runtime.saves.set(file.id, save);
+    }
+    clearTimeout(save.timer);
+    save.content = content;
+    save.dirty = true;
+    save.timer = setTimeout(() => this.flushFileSave(file), 500);
+  },
+
+  flushFileSave(file) {
+    const save = this.runtime.saves.get(file.id);
+    if (!save) return Promise.resolve();
+    if (!save.dirty) return save.chain;
+    clearTimeout(save.timer);
+    save.timer = null;
+    const content = save.content;
+    save.chain = save.chain.then(async () => {
+      try {
+        await this.WebContainerInstance.fs.writeFile(`/${file.path}`, content);
+        if (save.content === content) {
+          save.dirty = false;
+          this.updateFileContent(file.id, content, false);
+        }
+      } catch (err) {
+        this.logToOutput("File Save", `Failed to save "${file.name}": ${err.message}`, "error");
+      }
+    });
+    return save.chain;
+  },
+
   logToOutput(source, message, type = "info") {
+    if (message === undefined) { message = source; source = "System"; }
     const timestamp = new Date().toLocaleTimeString();
     this.outputLogs = [
-      ...this.outputLogs,
+      ...this.outputLogs.slice(-499),
       {
-        id: timestamp,
+        id: crypto.randomUUID(),
         type,
         source,
         message: `[${timestamp}] [${source}] ${message}`,
@@ -91,13 +112,21 @@ export default {
   getMimeType: (name) =>
     FILE_MIMETYPE_MAP[name.split(".").pop().toLowerCase()] ||
     "application/octet-stream",
+
   isSupported: (name) =>
     SUPPORTED_EXTENSIONS.includes(name.split(".").pop().toLowerCase()),
+
   getFileType(name) {
     const ext = name.split(".").pop().toLowerCase();
-    for (const [type, exts] of Object.entries(FILE_TYPE_MAP)) {
-      if (exts.includes(ext)) return type;
+
+    for (const [type, extensions] of Object.entries(FILE_TYPE_MAP)) {
+      if (extensions.includes(ext)) return type;
     }
-    return "text";
+
+    if (SUPPORTED_EXTENSIONS.includes(ext)) {
+      return "text";
+    }
+
+    return "unsupported";
   },
 };

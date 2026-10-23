@@ -32,6 +32,7 @@
           class="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity"
         >
           <button
+            on:click="createWorkspaceEntry(false)"
             aria-label="new file"
             class="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-cyan-400 transition-colors"
           >
@@ -51,6 +52,7 @@
             </svg>
           </button>
           <button
+            on:click="createWorkspaceEntry(true)"
             aria-label="new folder"
             class="p-1 hover:bg-slate-700 rounded text-slate-400 hover:text-cyan-400 transition-colors"
           >

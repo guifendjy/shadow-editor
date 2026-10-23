@@ -23,11 +23,8 @@
 html,
 body {
   margin: 0;
+  padding: 0;
   overflow: hidden;
   user-select: none;
   height: 100svh;
-}
-
-body {
-  padding: 6px;
 }

@@ -1,57 +1,87 @@
 <!-- TERMINAL AREA AND LOGS -->
-<div s-state="{activeBottomTab: 'terminal'}" s-show="showTerminal"
-    class="h-64  flex flex-col bg-slate-950 border-t border-slate-800 shrink-0">
-    <!-- bottom tab toggle -->
-    <div class="h-9 flex items-center px-4 bg-slate-900/30 border-b border-slate-800 shrink-0 justify-between">
-        <!-- tab button toggle -->
-        <div class="flex items-center gap-4">
-            <button on:click="activeBottomTab = 'terminal'"
-                class="text-[10px] font-bold uppercase tracking-widest h-full flex items-center pt-1 pb-2 transition-all border-b-2"
-                s-class="activeBottomTab === 'terminal' ? 'text-cyan-500 border-cyan-500' : 'text-slate-500 border-transparent hover:text-slate-300'">
-                Terminal
-            </button>
+<div
+  s-state="{activeBottomTab: 'terminal'}"
+  s-show="showTerminal"
+  class="h-80 flex flex-col shrink-0 border border-slate-800"
+>
+  <!-- bottom tab toggle -->
+  <div
+    class="h-9 flex items-center px-4 bg-slate-900/30 border-b border-slate-800 shrink-0 justify-between"
+  >
+    <!-- tab button toggle -->
+    <div class="flex items-center gap-4">
+      <button
+        on:click="activeBottomTab = 'terminal'"
+        class="text-[10px] font-bold uppercase tracking-widest h-full flex items-center pt-1 pb-2 transition-all border-b-2"
+        s-class="activeBottomTab === 'terminal' ? 'text-cyan-500 border-cyan-500' : 'text-slate-500 border-transparent hover:text-slate-300'"
+      >
+        Terminal
+      </button>
 
-            <button on:click="activeBottomTab = 'output'"
-                class="text-[10px] font-bold uppercase tracking-widest h-full flex items-center pt-1 pb-2 transition-all border-b-2"
-                s-class="activeBottomTab === 'output' ? 'text-cyan-500 border-cyan-500' : 'text-slate-500 border-transparent hover:text-slate-300'">
-                Output
-                <span s-show="outputLogs.length > 0"
-                    class="ml-1 text-xs bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded-full"
-                    s-text="outputLogs.length">
-                    3
-            </button>
-        </div>
-        <button on:click="showTerminal = false" class="text-slate-600 hover:text-slate-300 p-1">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path d="M19 9l-7 7-7-7" />
-            </svg>
-        </button>
+      <button
+        on:click="activeBottomTab = 'output'"
+        class="text-[10px] font-bold uppercase tracking-widest h-full flex items-center pt-1 pb-2 transition-all border-b-2"
+        s-class="activeBottomTab === 'output' ? 'text-cyan-500 border-cyan-500' : 'text-slate-500 border-transparent hover:text-slate-300'"
+      >
+        Output
+        <span
+          s-show="outputLogs.length > 0"
+          class="ml-1 text-xs bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded-full"
+          s-text="outputLogs.length"
+        >
+          3
+        </span>
+      </button>
     </div>
-    <!-- terminal -->
-    <div s-show="activeBottomTab === 'terminal' " s-ref="terminal" id="terminal-container"
-        class="flex-1 p-3 overflow-hidden font-mono text-sm selection:bg-cyan-500/30">
-    </div>
-    <!-- output logs-->
-    <div s-show="activeBottomTab === 'output' "
-        class="flex flex-1 flex-col font-mono text-[11px] p-2 gap-1 overflow-y-auto">
-        <template s-for="log in outputLogs">
-            <div class="group flex items-start gap-3 px-3 py-1 hover:bg-slate-900/50 transition-colors border-l-2 border-transparent"
-                s-class="log.type === 'error' ? 'hover:border-red-500/50 bg-red-500/5' : log.type === 'warn' ? 'hover:border-amber-500/50 bg-amber-500/5' : 'hover:border-cyan-500/50'">
+    <button
+      on:click="showTerminal = false"
+      class="text-slate-600 hover:text-slate-300 p-1"
+    >
+      <svg
+        class="w-3.5 h-3.5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path d="M19 9l-7 7-7-7" />
+      </svg>
+    </button>
+  </div>
+  <!-- terminal/ xterm.js -->
+  <div
+    s-show="activeBottomTab === 'terminal' "
+    class="flex-1 min-h-0 overflow-hidden p-1.5"
+  >
+    <div s-ref="terminal" id="terminal-container" class="h-full"></div>
+  </div>
+  <!-- output logs-->
+  <div
+    s-show="activeBottomTab === 'output' "
+    class="flex-1 min-h-0 overflow-hidden font-mono text-[11px] p-1.5 gap-1 overflow-y-auto"
+  >
+    <template s-for="log in outputLogs">
+      <div
+        class="group flex items-start gap-3 px-3 py-1 hover:bg-slate-900/50 transition-colors border-l-2 border-transparent"
+        s-class="log.type === 'error' ? 'hover:border-red-500/50 bg-red-500/5' : log.type === 'warn' ? 'hover:border-amber-500/50 bg-amber-500/5' : 'hover:border-cyan-500/50'"
+      >
+        <span class="shrink-0">
+          <span
+            class="text-[9px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider bg-slate-900 border border-slate-800"
+            s-class="log.type === 'error' ? 'text-red-400 border-red-900/30' : 'text-cyan-500 border-cyan-900/30'"
+            s-text="log.source"
+          >
+            SYSTEM
+          </span>
+        </span>
 
-                <span class="shrink-0">
-                    <span
-                        class="text-[9px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider bg-slate-900 border border-slate-800"
-                        s-class="log.type === 'error' ? 'text-red-400 border-red-900/30' : 'text-cyan-500 border-cyan-900/30'"
-                        s-text="log.source">
-                        SYSTEM
-                    </span>
-                </span>
-
-                <span class="text-xs font-mono leading-relaxed break-all"
-                    s-class="log.type === 'error' ? 'text-red-300' : 'text-slate-300'" s-text="log.message">
-                    Container process started successfully.
-                </span>
-            </div>
-        </template>
-    </div>
+        <span
+          class="text-xs font-mono leading-relaxed break-all"
+          s-class="log.type === 'error' ? 'text-red-300' : 'text-slate-300'"
+          s-text="log.message"
+        >
+          Container process started successfully.
+        </span>
+      </div>
+    </template>
+  </div>
 </div>
