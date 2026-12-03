@@ -4,6 +4,7 @@ import handlebars from "vite-plugin-handlebars";
 import { resolve } from "path";
 
 export default defineConfig({
+  base: "/shadow-editor/",
   server: {
     headers: {
       "Cross-Origin-Embedder-Policy": "require-corp",
