@@ -28,3 +28,20 @@ body {
   user-select: none;
   height: 100svh;
 }
+
+
+.workspace-tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 6px 9px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #e2e8f0;
+  box-shadow: 0 4px 14px #0006;
+  font: 12px/1.4 Inter, system-ui, sans-serif;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.workspace-tooltip[hidden] { display: none; }

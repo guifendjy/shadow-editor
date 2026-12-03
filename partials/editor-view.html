@@ -9,6 +9,7 @@
         <div
           tabindex="0"
           draggable="true"
+          s-tab-order="openTabs.findIndex(tab => tab.id === file.id)"
           on:click="handleFileClick(file)"
           on:dragstart="handleDragStart($event, file)"
           on:dragover="handleDragOver($event, file)"
@@ -18,6 +19,8 @@
           s-class="activeFile?.id === file.id ? 'bg-slate-950 text-cyan-400' : 'bg-slate-900/50 text-slate-500 hover:text-slate-300'"
           s-style="dropTargetId === file.id && 'border-top:2px solid cyan;' "
         >
+          <img s-src="entryIconUrl(file)" on:error="handleEntryIconError($event, file)"
+            alt="" aria-hidden="true" class="h-4 w-4 shrink-0 object-contain" />
           <span
             s-class="!file.isPinned ? 'italic text-slate-400' : 'text-slate-200'"
             class="text-nowrap"
@@ -33,6 +36,7 @@
           <button
             on:click="closeTab(file, $event)"
             aria-label="Close tab"
+            s-tooltip="'Close tab'"
             class="hover:bg-slate-800 px-1 rounded hover:text-red-400 transition-colors text-slate-600"
           >
             ×
@@ -68,7 +72,7 @@
                     class="flex-1 min-h-0 flex items-center justify-center p-8 overflow-auto custom-checkerboard"
                   >
                     <img
-                      s-src="file.previewUrl"
+                      s-media-src="file.previewUrl"
                       alt="File preview"
                       class="max-w-full max-h-full object-contain"
                       draggable="false"
@@ -82,7 +86,7 @@
                     class="flex-1 min-h-0 flex items-center justify-center p-6"
                   >
                     <video
-                      s-src="file.previewUrl"
+                      s-media-src="file.previewUrl"
                       controls
                       preload="metadata"
                       class="max-w-full max-h-full"
@@ -94,7 +98,7 @@
                 <template s-if="file.viewType === 'audio'">
                   <div class="flex-1 flex items-center justify-center p-8">
                     <audio
-                      s-src="file.previewUrl"
+                      s-media-src="file.previewUrl"
                       controls
                       preload="metadata"
                       class="w-full max-w-xl"
@@ -105,8 +109,8 @@
                 <!-- PDF VIEWER -->
                 <template s-if="file.viewType === 'pdf'">
                   <iframe
-                    s-src="file.previewUrl"
-                    s-title="file.name"
+                    s-media-src="file.previewUrl"
+                    title="PDF preview"
                     class="w-full h-full border-0 bg-white"
                   ></iframe>
                 </template>

@@ -1,0 +1,96 @@
+<form
+  on:submit="confirmWorkspaceEntry($event)"
+  class="py-1 pr-2"
+  s-style="'padding-left:' + (8 + (entryCreation?.depth || 0) * 20) + 'px'"
+>
+  <div class="flex items-center gap-2">
+    <svg
+      aria-hidden="true"
+      s-style="'display:' + (entryCreation?.kind === 'folder' ? 'block' : 'none')"
+      class="h-4 w-4 shrink-0 text-amber-600"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      stroke-width="1.5"
+    >
+      <path d="M3 7V4h6l2 3h10v13H3z" />
+    </svg>
+    <svg
+      aria-hidden="true"
+      s-style="'display:' + (entryCreation?.kind === 'folder' ? 'none' : 'block')"
+      class="h-4 w-4 shrink-0 text-slate-400"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.7"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M6.75 3.75h7.5l4.5 4.5v12h-12z"
+      />
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M14.25 3.75v4.5h4.5M9 13h6m-6 3h6"
+      />
+    </svg>
+    <div
+      class="flex min-w-0 flex-1 items-center gap-1 rounded border border-slate-800 bg-transparent p-1 focus-within:border-slate-600"
+    >
+      <input
+        data-entry-input
+        aria-label="New item name"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Name"
+        s-value="entryCreation?.name || ''"
+        s-disabled="entryCreation?.pending"
+        on:input="updateEntryName($event)"
+        on:keydown="handleEntryKeydown($event)"
+        class="min-w-0 flex-1 bg-transparent px-1 py-0.5 text-xs text-slate-200 outline-none placeholder:text-slate-600"
+      />
+      <button
+        type="submit"
+        aria-label="Create item"
+        title="Create (Enter)"
+        s-disabled="entryCreation?.pending"
+        class="rounded p-1 text-cyan-400 hover:bg-cyan-500/10 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-cyan-400"
+      >
+        <svg
+          aria-hidden="true"
+          class="h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m5 12 4 4L19 6"
+          />
+        </svg>
+      </button>
+      <button
+        type="button"
+        aria-label="Cancel creation"
+        title="Cancel (Escape)"
+        on:click="cancelWorkspaceEntry()"
+        s-disabled="entryCreation?.pending"
+        class="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-slate-200 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-cyan-400"
+      >
+        <svg
+          aria-hidden="true"
+          class="h-3 w-3"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path stroke-linecap="round" d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</form>

@@ -1,15 +1,55 @@
 <div
   s-state="Workspace"
   s-effect="handleWindowResizeEffect"
-  class="bg-slate-950 text-slate-300 h-screen overflow-hidden flex flex-col font-sans"
+  class="bg-slate-950/80 text-slate-300 h-screen overflow-hidden flex flex-col font-sans"
 >
+  {{> error-panel}}
+
   <!-- SETUP SCREEN -->
   {{> workspace-setup}}
+  <!-- LOADING OVERLAY -->
+  <div
+    s-show="loadingWorkspace"
+    class="fixed inset-0 z-9999 flex items-center justify-center bg-slate-950/70"
+    role="status"
+    aria-live="polite"
+  >
+    <div
+      class="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-200 shadow-xl"
+    >
+      <span
+        class="h-5 w-5 animate-spin rounded-full border-2 border-slate-600 border-t-sky-400"
+      ></span>
+      <span>Loading...</span>
+    </div>
+  </div>
 
   <!-- APP WORKSPACE -->
   <div s-show="isAppReady" style="display: none" class="flex flex-col h-full">
     <!-- EDITOR HEADER(APP BAR) -->
     {{> app-header}}
+    <div
+      role="status"
+      aria-live="polite"
+      s-show="project"
+      class="shrink-0 flex items-center gap-3 border-b border-slate-800 px-4 py-2 text-xs bg-slate-900/50"
+    >
+      <span
+        s-text="recoveryMessage"
+        class="flex-1"
+        s-class="recoveryState === 'error' ? 'text-amber-300' : 'text-slate-400'"
+      ></span>
+      <button
+        type="button"
+        s-show="recoveryState === 'error'"
+        on:click="persistProject()"
+        class="shrink-0 text-cyan-400"
+      >
+        Retry recovery
+      </button>
+    </div>
+
+    {{> disk-changes}}
 
     <!-- Explorer and EDITORS -->
     <div class="flex-1 flex overflow-hidden">

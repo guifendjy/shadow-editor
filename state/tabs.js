@@ -1,35 +1,5 @@
+import { recordContent, isFileModified } from "./project-state.js";
 export default {
-  handleExplorerClikAction(item) {
-    if (this.isFile(item)) {
-      this.handleFileClick(item);
-      return;
-    }
-
-    const newIsOpen = !item.isOpen;
-    let targetDepth = item.depth;
-    let scanningChildren = false;
-
-    this.files = this.files.map((f) => {
-      if (f.id === item.id) {
-        scanningChildren = true;
-        return { ...f, isOpen: newIsOpen };
-      }
-      if (scanningChildren) {
-        if (f.depth <= targetDepth) {
-          scanningChildren = false;
-          return f;
-        }
-        if (!newIsOpen) {
-          return { ...f, isVisible: false, isOpen: false };
-        } else if (f.depth === targetDepth + 1) {
-          return { ...f, isVisible: true };
-        }
-      }
-
-      return f;
-    });
-  },
-
   handleFileClick(file) {
     if (this.clickTimer?.id === file.id) {
       clearTimeout(this.clickTimer.timer);
@@ -42,26 +12,31 @@ export default {
     }
   },
 
-  async openFile(file, shouldPin) {
-    if (!file || !this.isFile(file) || !this.WebContainerInstance) return;
+  async openFile(file, shouldPin, { isCurrent = () => true } = {}) {
+    const container = this.WebContainerInstance;
+    const generation = this.runtime.workspaceGeneration || 0;
+    const current = () => this.WebContainerInstance === container && (this.runtime.workspaceGeneration || 0) === generation && isCurrent();
+    if (!file || !this.isFile(file) || !container || !current()) return null;
     const sequence = ++this.runtime.openSequence;
     const pending = this.runtime.opening.get(file.id);
     if (pending) {
       await pending;
-      if (sequence !== this.runtime.openSequence) return;
-      return this.openFile(file, shouldPin);
+      if (!current() || sequence !== this.runtime.openSequence) return null;
+      return this.openFile(file, shouldPin, { isCurrent });
     }
     const existingTab = this.openTabs.find((f) => f.id === file.id);
     if (existingTab) {
-      const updatedTab = {
-        ...existingTab,
-        isPinned: existingTab.isPinned || shouldPin,
-      };
-      this.openTabs = this.openTabs.map((f) =>
-        f.id === existingTab.id ? updatedTab : f,
-      );
-      this.activeFile = updatedTab;
-      return;
+      // Activation does not change a tab's document or media source.
+      let selectedTab = existingTab;
+      if (shouldPin && !existingTab.isPinned) {
+        selectedTab = { ...existingTab, isPinned: true };
+        this.openTabs = this.openTabs.map(tab =>
+          tab.id === selectedTab.id ? selectedTab : tab,
+        );
+      }
+      if (this.activeFile !== selectedTab) this.activeFile = selectedTab;
+      this.queueRecovery?.();
+      return true;
     }
 
     const type = this.getFileType(file.name);
@@ -75,33 +50,40 @@ export default {
     };
 
     let finish;
-    this.runtime.opening.set(file.id, new Promise(resolve => { finish = resolve; }));
+    const opening = new Promise(resolve => { finish = resolve; });
+    this.runtime.opening.set(file.id, opening);
     try {
       if (type === "text") {
         await this.flushFileSave(file);
+        if (!current() || sequence !== this.runtime.openSequence) return null;
         if (this.runtime.saves.get(file.id)?.dirty) throw new Error("The previous edit could not be saved. Retry the save before reopening this file.");
-        newTab.content = await this.WebContainerInstance.fs.readFile(
+        newTab.content = await container.fs.readFile(
           absolutePath,
           "utf-8",
         );
 
+        if (current() && sequence === this.runtime.openSequence) {
+          recordContent(this.runtime, file.path, newTab.content, { inRuntime: true });
+          newTab.isModified = isFileModified(this.runtime, file.path);
+        }
       } else if (type !== "unsupported") {
         const buffer =
-          await this.WebContainerInstance.fs.readFile(absolutePath);
+          await container.fs.readFile(absolutePath);
         const blob = new Blob([buffer], { type: this.getMimeType(file.name) });
         newTab.previewUrl = URL.createObjectURL(blob);
         newTab.isReadOnly = true;
       }
     } catch (err) {
+      if (!current() || sequence !== this.runtime.openSequence) return null;
       this.logToOutput("File Open", `Failed to open "${file.name}": ${err.message}`, "error");
-      return;
+      return false;
     } finally {
-      this.runtime.opening.delete(file.id);
+      if (this.runtime.opening.get(file.id) === opening) this.runtime.opening.delete(file.id);
       finish();
     }
-    if (sequence !== this.runtime.openSequence) {
-      this.disposeTab(newTab);
-      return;
+    if (!current() || sequence !== this.runtime.openSequence) {
+      if (newTab.previewUrl) URL.revokeObjectURL(newTab.previewUrl);
+      return null;
     }
 
     if (shouldPin) {
@@ -114,6 +96,8 @@ export default {
     }
     this.activeFile = newTab;
     this.instantiateEditor(newTab);
+    this.queueRecovery?.();
+    return true;
   },
 
   closeTab(file, event) {
@@ -126,6 +110,7 @@ export default {
     if (this.activeFile?.id === file.id) {
       this.activeFile = this.openTabs[this.openTabs.length - 1] || null;
     }
+    this.queueRecovery?.();
   },
 
   disposeTab(tab) {
@@ -144,11 +129,14 @@ export default {
   },
   // Drag and Drop implementation logic routines
   handleDragStart(e, file) {
+    if (!e.dataTransfer || !this.openTabs.some(tab => tab.id === file.id)) return;
     this.draggedId = file.id;
+    e.dataTransfer.setData("text/plain", file.id);
     e.dataTransfer.effectAllowed = "move";
 
   },
   handleDragOver(e, file) {
+    if (!this.draggedId || !e.dataTransfer) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
     if (this.dropTargetId !== file.id) this.dropTargetId = file.id;
@@ -164,7 +152,7 @@ export default {
 
     const updated = this.move(this.openTabs, from, to);
     this.openTabs = updated;
-    this.activeFile = updated[to];
+    this.queueRecovery?.();
     this.resetDrag();
   },
   handleDragEnd() {

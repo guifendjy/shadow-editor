@@ -16,8 +16,9 @@
     <button
       on:click="isMobile = !isMobile"
       aria-label="Toggle Sidebar"
-      class="p-1.5 rounded transition-colors"
-      s-class="!isMobile ? 'text-indigo-400 bg-slate-800' : 'text-slate-500 hover:text-slate-300'"
+      s-tooltip="isMobile ? 'Show explorer' : 'Hide explorer'"
+      class="p-1.5 rounded border border-transparent transition-all duration-200"
+      s-class="!isMobile ? 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -38,8 +39,9 @@
     <button
       class="p-1.5 rounded transition-all duration-200 flex items-center justify-center border border-transparent"
       on:click="toggleTerminal"
-      s-class="showTerminal ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30' : 'text-slate-500 hover:text-slate-300 hover:bg-slate-800'"
+      s-class="showTerminal ? 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'"
       aria-label="Toggle Terminal"
+      s-tooltip="showTerminal ? 'Hide terminal' : 'Show terminal'"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -60,8 +62,9 @@
     <button
       on:click="showPreview = !showPreview"
       aria-label="Toggle Web Preview"
-      class="p-1.5 rounded transition-colors"
-      s-class="showPreview ? 'text-emerald-400 bg-slate-800' : 'text-slate-500 hover:text-slate-300'"
+      s-tooltip="showPreview ? 'Hide preview' : 'Show preview'"
+      class="p-1.5 rounded border border-transparent transition-all duration-200"
+      s-class="showPreview ? 'text-indigo-300 bg-indigo-500/10 border-indigo-500/30' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -87,11 +90,36 @@
   </div>
   <!-- Option buttons -->
   <div class="flex items-center gap-3">
+    <button
+      type="button"
+      on:click="returnToProjects()"
+      s-disabled="loadingWorkspace"
+      aria-label="Back to projects"
+      s-tooltip="'Back to projects'"
+      class="group flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-500 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="h-4 w-4 text-slate-400 transition-colors group-hover:text-white"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M10 19l-7-7m0 0l7-7m-7 7h18"
+        />
+      </svg>
+      Projects
+    </button>
     <!-- SAVE PROJECT -->
     <button
       on:click="saveWorkspace"
-      s-disabled="!files.length || loadingWorkspace"
+      s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
       aria-label="save project"
+      s-tooltip="'Save project to disk'"
       class="disabled:opacity-40 disabled:cursor-not-allowed group flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 hover:text-white px-3 py-1.5 rounded border border-slate-700 hover:border-slate-500 transition-all shadow-sm"
     >
       <span class="hidden sm:inline">save</span>
@@ -113,7 +141,7 @@
     <!-- PUBLISH PROJECT -->
     <button
       disabled
-      title="Publishing is not configured"
+      s-tooltip="'Publishing is not configured'"
       aria-label="publish project"
       class="disabled:opacity-40 disabled:cursor-not-allowed disabled:grayscale group flex items-center gap-2 text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded transition-all shadow-lg shadow-cyan-900/20"
     >

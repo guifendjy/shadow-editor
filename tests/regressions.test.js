@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import editor from '../state/editor.js';
 import tabs from '../state/tabs.js';
 import workspace from '../state/workspace.js';
+import explorer from '../state/explorer.js';
+import errors from '../state/errors.js';
 
 function context(fs = {}) {
   return {
-    ...editor, ...tabs, ...workspace,
+    ...editor, ...tabs, ...workspace, ...explorer, ...errors, ERROR: null,
     runtime: { saves: new Map(), syncing: new Set(), opening: new Map(), openSequence: 0, scanSequence: 0 },
     WebContainerInstance: { fs }, files: [], openTabs: [], activeFile: null,
     EditorInstances: {}, outputLogs: [], instantiateEditor() {},
@@ -14,7 +16,7 @@ function context(fs = {}) {
 }
 const file = (id) => ({ id, path: `${id}.js`, name: `${id}.js`, type: 'file', isPinned: false });
 
-test('autosave serializes writes and preserves the latest edit', async () => {
+test('runtime writes serialize and preserve the latest edit without claiming disk save', async () => {
   const writes = [];
   let release;
   const gate = new Promise(resolve => { release = resolve; });
@@ -30,7 +32,7 @@ test('autosave serializes writes and preserves the latest edit', async () => {
   await Promise.all([first, second]);
   assert.deepEqual(writes, ['first', 'second']);
   assert.equal(state.openTabs[0].content, 'second');
-  assert.equal(state.openTabs[0].isModified, false);
+  assert.equal(state.openTabs[0].isModified, true);
   await state.flushFileSave(item);
   assert.equal(writes.length, 2, 'clean saves must not overwrite external changes');
 });

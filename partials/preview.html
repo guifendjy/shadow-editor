@@ -7,7 +7,7 @@
     <button
       disabled
       aria-label="Back"
-      title="Back"
+      s-tooltip="'Back navigation is not available yet'"
       class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
     >
       <svg
@@ -30,7 +30,7 @@
     <button
       disabled
       aria-label="Forward"
-      title="Forward"
+      s-tooltip="'Forward navigation is not available yet'"
       class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
     >
       <svg
@@ -84,6 +84,7 @@
     <button
       on:click="refreshPreview"
       aria-label="Refresh Preview"
+      s-tooltip="'Refresh preview'"
       class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
     >
       <svg

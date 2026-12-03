@@ -1,0 +1,90 @@
+<section
+  s-show="project"
+  aria-label="Device folder changes"
+  class="shrink-0 max-h-72 overflow-y-auto border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-xs"
+>
+  <div class="mb-1 flex flex-wrap items-center justify-between gap-2">
+    <strong class="text-slate-300" s-text="workspaceStorageLabel(project, diskPending, diskConflicts)"></strong>
+    <span class="text-slate-500" s-show="project?.diskCheckedAt" s-text="diskCheckLabel(project?.diskCheckedAt)"></span>
+  </div>
+  <div class="flex flex-wrap items-center gap-3">
+    <p
+      role="status"
+      class="flex-1 text-slate-400"
+      s-text="diskSyncMessage || (project?.needsRelink ? 'Locate the folder you previously saved to, or save the recovery copy to a new folder.' : project?.directoryHandle ? 'Check disk to load external changes.' : 'Save links this project to a device folder. Browser recovery is separate from disk saving.')"
+    ></p>
+    <button
+      type="button"
+      on:click="checkExternalDiskChanges({ requestPermission: true })"
+      s-show="project?.directoryHandle"
+      s-disabled="checkingDisk || loadingWorkspace || runtime.diskSaveInProgress"
+      s-tooltip="'Check the device folder for external changes'"
+      class="shrink-0 text-cyan-400 disabled:opacity-40"
+      s-text="checkingDisk ? 'Checking…' : 'Check disk'"
+    >
+      Check disk
+    </button>
+    <button type="button" on:click="locateProjectFolder()" s-disabled="checkingDisk || loadingWorkspace || runtime.diskSaveInProgress" class="shrink-0 text-cyan-400 disabled:opacity-40" s-tooltip="'Link an existing folder and compare its contents before saving'">Locate folder</button>
+    <button type="button" on:click="saveWorkspace({ newFolder: true })" s-disabled="checkingDisk || loadingWorkspace || runtime.diskSaveInProgress" class="shrink-0 text-cyan-400 disabled:opacity-40" s-tooltip="'Save the workspace to an empty folder and link it'">Save to new folder</button>
+  </div>
+  <template s-for="conflict in diskConflicts">
+    <article
+      class="mt-3 rounded border border-amber-800/60 bg-amber-950/20 p-3"
+    >
+      <strong class="break-all text-amber-200" s-text="conflict.path"></strong>
+      <p class="mt-1 text-slate-300">
+        Both the workspace and device folder changed. Choose which version to
+        keep in the workspace; Save applies your choice to disk.
+      </p>
+      <div class="mt-2 grid grid-cols-2 gap-3">
+        <details>
+          <summary
+            class="cursor-pointer text-slate-300"
+            s-text="'Your version · ' + diskVersionDescription(conflict.local)"
+          ></summary>
+          <pre
+            class="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-all text-slate-400"
+            s-text="diskVersionPreview(conflict.local)"
+          ></pre>
+        </details>
+        <details>
+          <summary
+            class="cursor-pointer text-slate-300"
+            s-text="'Disk version · ' + diskVersionDescription(conflict.disk)"
+          ></summary>
+          <pre
+            class="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-all text-slate-400"
+            s-text="diskVersionPreview(conflict.disk)"
+          ></pre>
+        </details>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-3">
+        <button
+          type="button"
+          on:click="resolveDiskConflict(conflict.path, 'keep')"
+          s-disabled="checkingDisk || loadingWorkspace"
+          class="text-cyan-400 disabled:opacity-40"
+        >
+          Keep my version
+        </button>
+        <button
+          type="button"
+          on:click="resolveDiskConflict(conflict.path, 'disk')"
+          s-disabled="checkingDisk || loadingWorkspace"
+          class="text-cyan-400 disabled:opacity-40"
+        >
+          Use disk version
+        </button>
+        <button
+          type="button"
+          on:click="resolveDiskConflict(conflict.path, 'both')"
+          s-show="conflict.local && conflict.disk"
+          s-disabled="checkingDisk || loadingWorkspace"
+          class="text-cyan-400 disabled:opacity-40"
+        >
+          Save both
+        </button>
+      </div>
+    </article>
+  </template>
+</section>

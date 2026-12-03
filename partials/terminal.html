@@ -35,6 +35,8 @@
     </div>
     <button
       on:click="showTerminal = false"
+      aria-label="Hide terminal"
+      s-tooltip="'Hide terminal'"
       class="text-slate-600 hover:text-slate-300 p-1"
     >
       <svg
@@ -47,6 +49,30 @@
       </svg>
     </button>
   </div>
+  <template s-if="compatibilityWarning">
+    <aside role="status" aria-live="polite" aria-label="Runtime compatibility warning"
+      class="shrink-0 max-h-44 overflow-y-auto border-b border-amber-800/40 bg-amber-950/25 px-3 py-2 text-xs text-amber-100">
+      <div class="flex items-start justify-between gap-3">
+        <strong s-text="compatibilityWarning?.title"></strong>
+        <button type="button" on:click="dismissCompatibilityWarning()" aria-label="Dismiss compatibility warning"
+          class="shrink-0 text-amber-200 hover:text-white">Dismiss</button>
+      </div>
+      <p class="mt-1 leading-relaxed" s-text="compatibilityWarning?.message"></p>
+      <p class="mt-1 leading-relaxed" s-text="compatibilityWarning?.help"></p>
+      <a href="https://github.com/stackblitz/webcontainer-core/issues/2142"
+        s-show="compatibilityWarning?.code === 'VITE_NATIVE_BINDING'"
+        target="_blank" rel="noopener noreferrer"
+        class="mt-1 inline-block underline text-amber-200">Compatibility details</a>
+      <a href="https://docs.npmjs.com/cli/v11/configuring-npm/package-json#peerdependencies"
+        s-show="compatibilityWarning?.code === 'DEPENDENCY_PEERS'"
+        target="_blank" rel="noopener noreferrer"
+        class="mt-1 inline-block underline text-amber-200">Compatibility details</a>
+      <a href="https://webcontainers.io/guides/troubleshooting"
+        s-show="compatibilityWarning?.code === 'NATIVE_DEPENDENCY' || compatibilityWarning?.code === 'NODE_ENGINE'"
+        target="_blank" rel="noopener noreferrer"
+        class="mt-1 inline-block underline text-amber-200">Compatibility details</a>
+    </aside>
+  </template>
   <!-- terminal/ xterm.js -->
   <div
     s-show="activeBottomTab === 'terminal' "

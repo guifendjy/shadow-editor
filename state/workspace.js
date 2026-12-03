@@ -1,32 +1,56 @@
-import { ENV_MODES, IGNORED_NAMES } from "./constants.js";
+import { putEntry } from "./disk-reconcile.js";
+import { isRecoveryPath } from "./project-recovery.js";
+import { markDiskSaved, sameContent } from "./project-state.js";
+import { ENV_MODES, IGNORED_NAMES, TEMPLATES } from "./constants.js";
 import uniqid from "../utils.js";
 
 export default {
   async openWorkspaceFromDevice() {
     if (this.loadingWorkspace || this.WebContainerInstance) return;
     try {
-      if (!window.showDirectoryPicker) throw new Error("Opening a local folder requires a browser with File System Access support.");
+      if (!window.showDirectoryPicker)
+        throw new Error(
+          "Opening a local folder requires a browser with File System Access support.",
+        );
       this.loadingWorkspace = true;
 
       const dirHandle = await window.showDirectoryPicker();
       const scannedFiles = await this.generateWorkspaceData(dirHandle);
       this.workspaceName = dirHandle.name;
       this.files = scannedFiles.files;
-      await this.initWorkspace(scannedFiles.webContainerTree, "WORKSPACE");
-    } catch (err) {
-      if (err.name === "AbortError") return;
-      this.logToOutput(
-        "Workspace",
-        `Access denied or cancelled: ${err.message}`,
-        "error",
+      await this.initWorkspace(
+        scannedFiles.webContainerTree,
+        ENV_MODES.WORKSPACE,
+        { name: dirHandle.name, directoryHandle: dirHandle },
       );
-      console.error(`Access denied or cancelled: ${err.message}`);
+    } catch (err) {
+      if (err?.name === "AbortError") {
+        this.raiseError({
+          code: "FOLDER_CANCELLED",
+          source: "Workspace setup",
+          kind: "notice",
+          title: "No folder selected",
+          message:
+            "Folder selection was cancelled. Choose Open Local when you’re ready.",
+        });
+      } else {
+        this.raiseError({
+          code: "FOLDER_OPEN_FAILED",
+          source: "Workspace setup",
+          title: "Folder could not be opened",
+          message: !window.showDirectoryPicker
+            ? "This browser does not support opening local folders. Use a compatible browser or start an empty project."
+            : "Check that the folder is accessible and allow access when prompted, then try again.",
+          cause: err,
+        });
+      }
     } finally {
       this.loadingWorkspace = false;
     }
   },
 
-  async generateWorkspaceData(dirHandle) {
+  async generateWorkspaceData(dirHandle, { forRecovery = false } = {}) {
+    let scannedSize = 0;
     const files = [];
     const webContainerTree = Object.create(null);
 
@@ -46,7 +70,7 @@ export default {
 
       // new version
       for (const entry of entries) {
-        if (IGNORED_NAMES.includes(entry.name)) continue;
+        if (forRecovery ? !isRecoveryPath(entry.name) : IGNORED_NAMES.includes(entry.name)) continue;
 
         const currentPath = path ? `${path}/${entry.name}` : entry.name;
 
@@ -79,6 +103,8 @@ export default {
           );
         } else {
           const file = await entry.getFile();
+          scannedSize += file.size;
+          if (forRecovery && scannedSize > 64 * 1024 * 1024) throw new Error("Device folder exceeds the 64 MiB recovery limit.");
 
           treeNode[entry.name] = {
             file: {
@@ -93,153 +119,292 @@ export default {
     return { files, webContainerTree };
   },
 
-  async createWorkspaceEntry(directory = false) {
-    if (!this.WebContainerInstance) return;
-    const path = window.prompt(directory ? "New folder path" : "New file path");
-    if (!path) return;
-    if (path.startsWith("/") || path.split("/").some(part => !part || part === "." || part === ".." || IGNORED_NAMES.includes(part))) {
-      this.logToOutput("Workspace", "Choose a relative path without empty, ignored, or parent segments.", "error");
+  async saveWorkspace({ newFolder = false } = {}) {
+    if (
+      this.loadingWorkspace ||
+      !this.WebContainerInstance ||
+      this.runtime.diskSaveInProgress || this.checkingDisk
+    )
       return;
-    }
+    const container = this.WebContainerInstance;
+    const generation = this.runtime.workspaceGeneration || 0;
+    const project = this.project;
+    const current = () =>
+      container === this.WebContainerInstance &&
+      generation === (this.runtime.workspaceGeneration || 0);
+    this.runtime.diskSaveInProgress = true;
+    const written = new Map();
+    const directories = [];
+    let completed = false;
+    let archivedVersions = null;
     try {
-      if (this.files.some(file => file.path === path)) throw new Error("That path already exists.");
-      if (directory) await this.WebContainerInstance.fs.mkdir(path, { recursive: true });
-      else {
-        const parent = path.split("/").slice(0, -1).join("/");
-        if (parent) await this.WebContainerInstance.fs.mkdir(parent, { recursive: true });
-        await this.WebContainerInstance.fs.writeFile(path, "");
+      const linked = !newFolder && !!project?.directoryHandle;
+      let destination = linked ? project.directoryHandle : null;
+      if (linked) {
+        if (
+          !window.confirm(
+            `Save changes to "${destination.name || project.name}" on your device? This writes modified and new files and applies file deletions to the original folder.`,
+          )
+        )
+          return;
+        // Request immediately from the Save gesture. Already-granted permission
+        // resolves without another browser prompt; our confirmation still appears.
+        const permission = await destination.requestPermission({
+          mode: "readwrite",
+        });
+        if (!current()) return;
+        if (permission !== "granted") {
+          this.project = { ...this.project, folderAccess: "permission" };
+          this.raiseError({
+            code: "WORKSPACE_WRITE_PERMISSION",
+            source: "Workspace",
+            title: "Permission to save is required",
+            message:
+              "No files were written. Click Save and allow write access to the original folder to save your changes.",
+          });
+          return;
+        }
+        this.clearError("WORKSPACE_WRITE_PERMISSION");
+        if (this.checkExternalDiskChanges && !await this.checkExternalDiskChanges({ duringSave: true })) return;
+        if (!current()) return;
+      } else {
+        if (!window.showDirectoryPicker)
+          throw new Error(
+            "Saving requires a browser with File System Access support.",
+          );
+        destination = await window.showDirectoryPicker({ mode: "readwrite" });
+        // A new destination must not overwrite unrelated files. Existing saved
+        // folders can be linked and compared with Locate folder instead.
+        for await (const entry of destination.values()) {
+          if (entry.name !== '.DS_Store') throw new Error('Choose an empty folder, or use Locate folder to compare an existing project before saving.');
+        }
       }
-      await this.refreshWorkspaceFiles();
-      if (!directory) await this.openFile(this.files.find(file => file.path === path), true);
-    } catch (err) {
-      this.logToOutput("Workspace", err.message, "error");
-    }
-  },
-
-  async saveWorkspace() {
-    if (this.loadingWorkspace || !this.WebContainerInstance) return;
-    try {
-      if (!window.showDirectoryPicker) throw new Error("Saving requires a browser with File System Access support.");
-      // The explicit Save action selects the destination and requests write access.
-      const destination = await window.showDirectoryPicker({ mode: "readwrite" });
+      if (!current()) return;
       this.loadingWorkspace = true;
-      await Promise.all(this.openTabs.map(tab => this.flushFileSave(tab)));
-      if ([...this.runtime.saves.values()].some(save => save.dirty)) throw new Error("Resolve failed file saves before exporting the workspace.");
+      // Closed tabs can still have queued runtime writes.
+      const pending = new Map(this.openTabs.map((tab) => [tab.id, tab]));
+      for (const save of this.runtime.saves.values())
+        if (save.file) pending.set(save.file.id, save.file);
+      await Promise.all(
+        [...pending.values()].map((file) => this.flushFileSave(file)),
+      );
+      if (!current()) return;
+      if ([...this.runtime.saves.values()].some((save) => save.dirty))
+        throw new Error(
+          "Resolve failed file saves before exporting the workspace.",
+        );
       const copy = async (handle, path = "") => {
-        const entries = await this.WebContainerInstance.fs.readdir(path || "/", { withFileTypes: true });
+        if (!current()) throw new Error("Workspace changed while saving.");
+        const entries = await container.fs.readdir(path || "/", {
+          withFileTypes: true,
+        });
         for (const entry of entries) {
-          if (IGNORED_NAMES.includes(entry.name)) continue;
+          if (!isRecoveryPath(entry.name)) continue;
           const childPath = path ? `${path}/${entry.name}` : entry.name;
-          if (entry.isDirectory()) await copy(await handle.getDirectoryHandle(entry.name, { create: true }), childPath);
-          else {
-            const data = await this.WebContainerInstance.fs.readFile(childPath);
-            const file = await handle.getFileHandle(entry.name, { create: true });
+          if (entry.isDirectory()) {
+            directories.push(childPath);
+            await copy(
+              await handle.getDirectoryHandle(entry.name, { create: true }),
+              childPath,
+            );
+          } else {
+            const data = await container.fs.readFile(childPath);
+            if (!current()) throw new Error("Workspace changed while saving.");
+            const baseline =
+              this.runtime.fileStates?.get(childPath)?.diskContent;
+            // Leave unchanged disk files alone, including external edits.
+            if (linked && sameContent(data, baseline)) continue;
+            let file;
+            if (linked) {
+              try {
+                file = await handle.getFileHandle(entry.name);
+              } catch (error) {
+                if (error.name !== "NotFoundError") throw error;
+                if (baseline != null)
+                  throw new Error(
+                    `"${childPath}" was removed from disk outside this workspace. Reopen the folder before saving this file.`,
+                  );
+              }
+              if (file) {
+                const disk = new Uint8Array(
+                  await (await file.getFile()).arrayBuffer(),
+                );
+                if (!sameContent(disk, baseline) && !sameContent(disk, data))
+                  throw new Error(
+                    `"${childPath}" changed on disk outside this workspace. Reconcile the disk and editor versions before saving this file.`,
+                  );
+              }
+            }
+            file ||= await handle.getFileHandle(entry.name, { create: true });
             const writer = await file.createWritable();
-            try { await writer.write(data); await writer.close(); }
-            catch (err) { await writer.abort().catch(() => {}); throw err; }
+            try {
+              await writer.write(data);
+              await writer.close();
+              if (current()) {
+                written.set(childPath, data);
+                if (linked) {
+                  markDiskSaved(this.runtime, childPath, data);
+                  this.refreshModifiedFlags();
+                  this.queueRecovery?.();
+                }
+              }
+            } catch (err) {
+              await writer.abort().catch(() => {});
+              throw err;
+            }
           }
         }
       };
       await copy(destination);
-      this.hasSavedWorkspace = true;
-      this.logToOutput("Workspace", "Files saved to the selected folder. Existing unrelated files were kept.", "success");
+      if (!linked && this.diskConflicts?.some(conflict => conflict.disk)) {
+        // Relocating a recovery copy must also preserve unresolved disk versions,
+        // including when the original device folder has been deleted.
+        archivedVersions = `.shadow-disk-versions-${crypto.randomUUID()}`;
+        const archive = Object.create(null);
+        for (const conflict of this.diskConflicts) if (conflict.disk)
+          putEntry(archive, conflict.path, structuredClone(conflict.disk));
+        const exportArchive = async (handle, tree, prefix) => {
+          directories.push(prefix);
+          for (const [name, entry] of Object.entries(tree)) {
+            if (!current()) throw new Error('Workspace changed while saving.');
+            const path = `${prefix}/${name}`;
+            if (entry.directory) await exportArchive(await handle.getDirectoryHandle(name, { create: true }), entry.directory, path);
+            else {
+              const writer = await (await handle.getFileHandle(name, { create: true })).createWritable();
+              try { await writer.write(entry.file.contents); await writer.close(); }
+              catch (error) { await writer.abort().catch(() => {}); throw error; }
+              written.set(path, entry.file.contents);
+            }
+          }
+        };
+        await exportArchive(await destination.getDirectoryHandle(archivedVersions, { create: true }), archive, archivedVersions);
+        if (!current()) return;
+        await container.mount({ [archivedVersions]: { directory: archive } });
+        if (!current()) return;
+        await this.refreshWorkspaceFiles();
+      }
+      // Deletions are explicit Save operations too, guarded by the disk baseline.
+      if (linked) for (const [path, state] of [...this.runtime.fileStates]) {
+        if (!state.deleted || state.diskContent == null) continue;
+        if (!current()) return;
+        let parent = destination;
+        const parts = path.split('/');
+        try {
+          for (const part of parts.slice(0, -1)) parent = await parent.getDirectoryHandle(part);
+          const file = await parent.getFileHandle(parts.at(-1));
+          const data = new Uint8Array(await (await file.getFile()).arrayBuffer());
+          if (!sameContent(data, state.diskContent)) throw new Error(`"${path}" changed on disk before deletion. Check disk again.`);
+          if (!current()) return;
+          await parent.removeEntry(parts.at(-1));
+        } catch (error) { if (error.name !== 'NotFoundError') throw error; }
+        this.runtime.fileStates.delete(path);
+      }
+      if (!current()) return;
+      if (!linked) {
+        // Baselines belong to a particular destination. Do not change them on a
+        // failed export or acknowledge old-folder deletions in a new folder.
+        for (const [path, state] of this.runtime.fileStates) {
+          if (state.deleted) this.runtime.fileStates.delete(path);
+          else { state.diskContent = null; state.diskRevision = null; }
+        }
+        for (const [path, data] of written) markDiskSaved(this.runtime, path, data);
+        this.diskConflicts = [];
+      }
+      this.runtime.diskDirectories = directories;
+      if (project && this.project?.id === project.id) {
+        this.project = { ...this.project, storageVersion: 1, needsRelink: false,
+          directoryHandle: destination, folderAccess: 'available',
+          name: project.name === 'Untitled project' ? destination.name : project.name,
+          lastDiskSavedAt: Date.now(), diskCheckedAt: Date.now() };
+        this.workspaceName = this.project.name;
+        this.mode = ENV_MODES.WORKSPACE;
+      }
+      this.refreshModifiedFlags();
+      this.diskSyncMessage = 'Files saved to the linked device folder.' + (archivedVersions ? ` Previous disk versions are preserved in ${archivedVersions}.` : '');
+      completed = true;
+      this.clearError("WORKSPACE_SAVE_FAILED");
+      this.logToOutput(
+        "Workspace",
+        linked
+          ? "Changes saved to the original folder on your device."
+          : "Files saved to the selected folder. Existing unrelated files were kept.",
+        "success",
+      );
+      this.queueRecovery?.();
+      await this.persistProject?.();
     } catch (err) {
-      if (err.name !== "AbortError") this.logToOutput("Workspace", `Save failed: ${err.message}`, "error");
+      if (current() && err?.name !== "AbortError")
+        this.raiseError({
+          code: "WORKSPACE_SAVE_FAILED",
+          source: "Workspace",
+          title: "Workspace was not fully saved",
+          message:
+            "Some files may not have been written to the selected folder. Keep this workspace open and try saving again.",
+          cause: err,
+        });
     } finally {
-      this.loadingWorkspace = false;
+      if (current()) {
+        this.loadingWorkspace = false;
+        this.runtime.diskSaveInProgress = false;
+        if (!completed && this.project?.id === project?.id) {
+          this.queueRecovery?.();
+          await this.persistProject?.();
+        }
+      }
     }
   },
 
   async bootFromTemplate(name) {
     if (this.loadingWorkspace || this.WebContainerInstance) return;
-    const packageFile = data => ({ file: { contents: JSON.stringify(data, null, 2) } });
-    const templates = {
-      "node-basic": {
-        "package.json": packageFile({ name: "node-basic", private: true, type: "module", scripts: { start: "node index.js" } }),
-        "index.js": { file: { contents: 'import { createServer } from "node:http";\ncreateServer((req, res) => { res.setHeader("Content-Type", "text/plain"); res.end("Hello from Shadow Code!"); }).listen(3000, "0.0.0.0");\n' } },
-      },
-      "vite-react": {
-        "package.json": packageFile({ name: "vite-react", private: true, type: "module", scripts: { dev: "vite --host 0.0.0.0" }, dependencies: { vite: "^8.0.12", react: "^19.0.0", "react-dom": "^19.0.0" } }),
-        "index.html": { file: { contents: '<!doctype html><html lang="en"><head><meta charset="UTF-8"><title>React workspace</title></head><body><div id="root"></div><script type="module" src="/src.jsx"></script></body></html>' } },
-        "src.jsx": { file: { contents: 'import React from "react";\nimport { createRoot } from "react-dom/client";\ncreateRoot(document.getElementById("root")).render(<h1>Hello from Shadow Code!</h1>);\n' } },
-      },
-    };
-    if (!Object.hasOwn(templates, name)) throw new Error(`Unknown template: ${name}`);
-    await this.initWorkspace(templates[name], "TEMPLATE");
-    this.logToOutput("Template", name === "node-basic" ? "Run npm start in the terminal." : "Run npm install, then npm run dev in the terminal.");
+
+    if (!Object.hasOwn(TEMPLATES, name)) {
+      this.raiseError({
+        code: "TEMPLATE_INVALID",
+        source: "Workspace setup",
+        title: "Template is unavailable",
+        message: "Choose one of the available templates.",
+        cause: `Unknown template: ${name}`,
+      });
+      return;
+    }
+    const ready = await this.initWorkspace(TEMPLATES[name], "TEMPLATE", {
+      name,
+      template: name,
+    });
+    if (!ready) return;
+    this.logToOutput(
+      "Template",
+      name === "node-basic"
+        ? "Run npm start in the terminal."
+        : "Run npm install, then npm run dev in the terminal. Use npm run build for a production build.",
+    );
     this.showTerminal = true;
     requestAnimationFrame(() => this.fitAddon.fit());
-  },
-
-  async refreshWorkspaceFiles() {
-    const sequence = ++this.runtime.scanSequence;
-    const previous = new Map(this.files.map(file => [file.path, file]));
-    const files = [];
-    const scan = async (path = "", depth = 0, visible = true) => {
-      const entries = await this.WebContainerInstance.fs.readdir(path || "/", { withFileTypes: true });
-      entries.sort((a, b) => Number(b.isDirectory()) - Number(a.isDirectory()) || a.name.localeCompare(b.name));
-      for (const entry of entries) {
-        if (IGNORED_NAMES.includes(entry.name)) continue;
-        const currentPath = path ? `${path}/${entry.name}` : entry.name;
-        const old = previous.get(currentPath);
-        const directory = entry.isDirectory();
-        const file = {
-          id: old?.id || uniqid("fl_s"), path: currentPath, name: entry.name,
-          type: directory ? "folder" : "file", handle: old?.handle || null,
-          depth, isOpen: old?.isOpen || false, isVisible: visible,
-          isModified: old?.isModified || false, viewType: old?.viewType || null,
-          previewUrl: old?.previewUrl || null, isSupported: directory || this.isSupported(entry.name),
-        };
-        files.push(file);
-        if (directory) await scan(currentPath, depth + 1, visible && file.isOpen);
-      }
-    };
-    await scan();
-    if (sequence !== this.runtime.scanSequence) return;
-    this.files = files;
-    const paths = new Set(files.map(file => file.path));
-    for (const tab of [...this.openTabs]) {
-      // Preserve unsaved documents if a command removes their backing file.
-      if (!paths.has(tab.path) && !this.runtime.saves.get(tab.id)?.dirty) this.closeTab(tab);
-    }
   },
 
   async setupFileSystemWatcher() {
     this.runtime.watcher?.close();
     let timer;
-    this.runtime.watcher = this.WebContainerInstance.fs.watch("/", { recursive: true }, (event, filename) => {
-      if (!filename) return;
-      const path = String(filename).replace(/^\/+/, "");
-      if (path.split("/").some(name => IGNORED_NAMES.includes(name))) return;
-      if (event === "rename") {
-        clearTimeout(timer);
-        timer = setTimeout(() => {
-          void this.refreshWorkspaceFiles().catch(err => this.logToOutput("Workspace", err.message, "error"));
-        }, 100);
-      }
-      if (event === "change") void this.syncFileContent(path);
-    });
-    this.runtime.disposables.push(() => clearTimeout(timer));
-  },
-
-  async syncFileContent(path) {
-    const tab = this.openTabs.find(file => file.path === path);
-    if (!tab || tab.viewType !== "text" || this.runtime.saves.get(tab.id)?.dirty) return;
-    try {
-      const content = await this.WebContainerInstance.fs.readFile(path, "utf-8");
-      if (!this.openTabs.some(file => file.id === tab.id) || this.runtime.saves.get(tab.id)?.dirty) return;
-      const editor = this.EditorInstances[tab.id];
-      if (editor && editor.state.doc.toString() !== content) {
-        this.runtime.syncing.add(tab.id);
-        try {
-          editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: content } });
-        } finally {
-          this.runtime.syncing.delete(tab.id);
+    this.runtime.watcher = this.WebContainerInstance.fs.watch(
+      "/",
+      { recursive: true },
+      (event, filename) => {
+        if (!filename || this.runtime.diskSyncApplying) return;
+        const path = String(filename).replace(/^\/+/, "");
+        if (isRecoveryPath(path)) this.queueRecovery?.();
+        if (path.split("/").some((name) => IGNORED_NAMES.includes(name)))
+          return;
+        if (event === "rename") {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            void this.refreshWorkspaceFiles().catch((err) =>
+              this.logToOutput("Workspace", err.message, "error"),
+            );
+          }, 100);
         }
-      }
-      this.updateFileContent(tab.id, content, false);
-    } catch (err) {
-      if (err.code !== "ENOENT") this.logToOutput("File Sync", err.message, "error");
-    }
+        if (event === "change") void this.syncFileContent(path);
+      },
+    );
+    this.runtime.disposables.push(() => clearTimeout(timer));
   },
 };
