@@ -4,9 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 
+    <meta name="theme-color" content="#0b1221" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="manifest" href="/shadow-editor/manifest.webmanifest" />
+    <link rel="icon" href="/shadow-editor/shadow-192.png" />
+    <link rel="apple-touch-icon" href="/shadow-editor/shadow-180.png" />
     <title>Shadow Code</title>
-    <script type="module" crossorigin src="/shadow-editor/assets/index-DzoTCsfN.js"></script>
-    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-BYxCOTFS.css">
+    <script type="module" crossorigin src="/shadow-editor/assets/index-BrDSTDjA.js"></script>
+    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-BkwgzENf.css">
   </head>
 
   <body state>
@@ -160,9 +165,10 @@
           </section>
       
           <div class="project-options grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <input hidden id="folder-import" type="file" webkitdirectory multiple on:change="importDeviceFolder($event)" />
             <!-- LOADING PROJECT FROM YOUR DEVICE -->
             <button
-              s-show="supportsFolders && !compact" on:click="openWorkspaceFromDevice"
+              s-show="supportsFolders || canImportFolder" on:click="chooseDeviceFolder()"
               s-disabled="loadingWorkspace"
               class="group relative h-full flex flex-col p-6 bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-800/50 transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] text-left"
             >
@@ -183,9 +189,9 @@
                   />
                 </svg>
               </div>
-              <h3 class="text-xl font-bold text-white mb-2">Open Local</h3>
-              <p class="text-slate-500 text-sm">
-                Import a folder. Use Save to write your changes back.
+              <h3 class="text-xl font-bold text-white mb-2" s-text="supportsFolders ? 'Open folder' : 'Import folder'">Open Local</h3>
+              <p class="text-slate-500 text-sm" s-text="supportsFolders ? 'Sync changes from your device. Use Save to write back.' : 'Import a browser copy. Select the folder again to update it. Changes stay in this browser.'">
+                Open a device folder.
               </p>
             </button>
       
@@ -413,10 +419,10 @@
               </svg>
               Projects
             </button>
-            <button s-show="supportsFolders && !compact" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300">Folder options</button>
+            <button s-show="supportsFolders || project?.importedFolder" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300" s-text="compact ? 'Folder' : 'Folder options'">Folder options</button>
             <!-- SAVE PROJECT -->
             <button
-              s-show="supportsFolders && !compact" on:click="saveWorkspace"
+              s-show="supportsFolders" on:click="saveWorkspace"
               s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
               aria-label="save project"
               s-tooltip="'Save project to disk'"
@@ -485,7 +491,7 @@
         </div>
     
         <section
-          s-show="project && (diskConflicts.length || (diskPanelOpen && !compact))"
+          s-show="project && (diskConflicts.length || diskPanelOpen)"
           aria-label="Device folder changes"
           class="shrink-0 max-h-72 overflow-y-auto border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-xs"
         >
@@ -493,7 +499,11 @@
             <strong class="text-slate-300" s-text="workspaceStorageLabel(project, diskPending, diskConflicts)"></strong>
             <span class="text-slate-500" s-show="project?.diskCheckedAt" s-text="diskCheckLabel(project?.diskCheckedAt)"></span>
           </div>
-          <div class="flex flex-wrap items-center gap-3">
+          <div s-show="project?.importedFolder" class="flex flex-wrap gap-3 py-2">
+            <button class="text-cyan-300" on:click="chooseDeviceFolder()" s-disabled="checkingDisk || loadingWorkspace">Update from folder</button>
+            <span s-text="diskSyncMessage || 'Select the same folder to check for updates. Edits stay in the browser.'"></span>
+          </div>
+          <div s-show="supportsFolders" class="flex flex-wrap items-center gap-3">
             <p
               role="status"
               class="flex-1 text-slate-400"
@@ -520,7 +530,7 @@
               <strong class="break-all text-amber-200" s-text="conflict.path"></strong>
               <p class="mt-1 text-slate-300">
                 Both the workspace and device folder changed. Choose which version to
-                keep in the workspace; Save applies your choice to disk.
+                keep in the workspace.
               </p>
               <div class="mt-2 grid grid-cols-2 gap-3">
                 <details>
@@ -598,8 +608,14 @@
                     s-text="workspaceName || 'Workspace'"
                   ></div>
           
-                  <!-- EXPLORER ACTION BUTTONS -->
-                  <div class="flex shrink-0 items-center gap-1">
+                  <button class="file-more" popovertarget="file-actions" aria-label="File actions" on:click="positionActions($event)">•••</button>
+                  <div id="file-actions" popover="auto" aria-label="File actions">
+                    <button popovertarget="file-actions" popovertargetaction="hide" on:click="executeCommand('file.new')" s-disabled="!canExecuteCommand('file.new')"><span>＋</span>New file</button>
+                    <button popovertarget="file-actions" popovertargetaction="hide" on:click="executeCommand('folder.new')" s-disabled="!canExecuteCommand('folder.new')"><span>⊞</span>New folder</button>
+                    <button popovertarget="file-actions" popovertargetaction="hide" on:click="refreshExplorer()"><span>↻</span>Refresh files</button>
+                    <button popovertarget="file-actions" popovertargetaction="hide" on:click="collapseAllExplorerFolders()"><span>⇈</span>Collapse folders</button>
+                  </div>
+                  <div class="file-tools flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       on:click="refreshExplorer()"
@@ -1133,7 +1149,6 @@
               <!-- TERMINAL -->
               <!-- TERMINAL AREA AND LOGS -->
               <div
-                s-state="{activeBottomTab: 'terminal'}"
                 s-show="showTerminal"
                 class="h-80 flex flex-col shrink-0 border border-slate-800"
               >
@@ -1206,12 +1221,35 @@
                       class="mt-1 inline-block underline text-amber-200">Compatibility details</a>
                   </aside>
                 </template>
+                <div class="session-bar" s-show="activeBottomTab === 'terminal'">
+                  <div class="session-tabs">
+                    <template s-for="sid in sessionIds">
+                      <button on:click="switchSession(sid)" s-class="activeSession === sid ? 'selected-shell' : 'idle-shell'" s-text="'Shell ' + sid"></button>
+                    </template>
+                  </div>
+                  <button aria-label="New terminal" on:click="addSession()" s-disabled="spawningShell">＋</button>
+                  <button aria-label="Close terminal" s-show="sessionIds.length > 1" on:click="closeSession()">×</button>
+                </div>
+                <div class="install-state" role="status" s-show="installStatus && activeBottomTab === 'terminal'" s-text="installStatus"></div>
                 <!-- terminal/ xterm.js -->
                 <div
                   s-show="activeBottomTab === 'terminal' "
                   class="flex-1 min-h-0 overflow-hidden p-1.5"
                 >
                   <div s-ref="terminal" id="terminal-container" class="h-full"></div>
+                </div>
+                <div class="shrink-0" s-show="activeBottomTab === 'terminal'">
+                  <div class="terminal-keys" role="group" aria-label="Terminal keys" on:pointerdown="$event.preventDefault()">
+                    <button type="button" aria-label="Escape" on:click="sendTerminalKey('escape')">Esc</button>
+                    <button type="button" aria-label="Tab" on:click="sendTerminalKey('tab')">Tab</button>
+                    <button type="button" aria-label="Left" on:click="sendTerminalKey('left')">←</button>
+                    <button type="button" aria-label="Up" on:click="sendTerminalKey('up')">↑</button>
+                    <button type="button" aria-label="Down" on:click="sendTerminalKey('down')">↓</button>
+                    <button type="button" aria-label="Right" on:click="sendTerminalKey('right')">→</button>
+                    <button type="button" aria-label="Space" on:click="sendTerminalKey('space')">␣</button>
+                    <button type="button" aria-label="Enter" on:click="sendTerminalKey('enter')">↵</button>
+                    <button type="button" aria-label="Interrupt" on:click="sendTerminalKey('interrupt')">Ctrl C</button>
+                  </div>
                 </div>
                 <!-- output logs-->
                 <div
