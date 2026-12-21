@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 
     <meta name="theme-color" content="#0b1221" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -10,8 +10,8 @@
     <link rel="icon" href="/shadow-editor/shadow-192.png" />
     <link rel="apple-touch-icon" href="/shadow-editor/shadow-180.png" />
     <title>Shadow Code</title>
-    <script type="module" crossorigin src="/shadow-editor/assets/index-BrDSTDjA.js"></script>
-    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-BkwgzENf.css">
+    <script type="module" crossorigin src="/shadow-editor/assets/index-D2RIsbpH.js"></script>
+    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-CGJc8Bbk.css">
   </head>
 
   <body state>
@@ -1230,7 +1230,7 @@
                   <button aria-label="New terminal" on:click="addSession()" s-disabled="spawningShell">＋</button>
                   <button aria-label="Close terminal" s-show="sessionIds.length > 1" on:click="closeSession()">×</button>
                 </div>
-                <div class="install-state" role="status" s-show="installStatus && activeBottomTab === 'terminal'" s-text="installStatus"></div>
+                <div class="install-state" role="status" s-show="activeSession === 1 && installStatus && activeBottomTab === 'terminal'" s-text="installStatus"></div>
                 <!-- terminal/ xterm.js -->
                 <div
                   s-show="activeBottomTab === 'terminal' "
