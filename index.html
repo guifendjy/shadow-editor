@@ -2,11 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
 
     <title>Shadow Code</title>
-    <script type="module" crossorigin src="/shadow-editor/assets/index-Dyv4Uzoj.js"></script>
-    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-DVnpsAuo.css">
+    <script type="module" crossorigin src="/shadow-editor/assets/index-DzoTCsfN.js"></script>
+    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-BYxCOTFS.css">
   </head>
 
   <body state>
@@ -68,7 +68,7 @@
     
       <!-- SETUP SCREEN -->
       <div
-        s-show="!isAppReady"
+        id="launcher" s-show="!isAppReady"
         class="flex mx-auto mb-5 overflow-auto p-6 scrollbar-none"
       >
         <div class="max-w-4xl w-full">
@@ -78,7 +78,7 @@
               <span class="text-cyan-500">Workspace</span>
             </h1>
             <p class="text-slate-400 text-md">
-              Choose how you want to begin your development session.
+              Start with a blank project or choose a template.
             </p>
           </div>
       
@@ -98,8 +98,7 @@
               </button>
             </div>
             <p class="mb-4 text-slate-500 text-sm">
-              Recovery copies stored in this browser. Save your projects to disk for a
-              separate backup.
+              Projects are stored in this browser. Clearing site data removes them.
             </p>
             <p s-show="libraryLoading" class="text-sm text-slate-300">
               Loading projects…
@@ -114,8 +113,7 @@
               s-show="!libraryLoading && !savedProjects.length && !storageError"
               class="border border-dashed border-slate-600 px-4 py-5 text-sm text-slate-300"
             >
-              Open a folder or create a project below. It will appear here
-              automatically.
+              Your projects will appear here automatically.
             </p>
             <div class="grid gap-3 sm:grid-cols-2">
               <template s-for="saved in savedProjects">
@@ -161,10 +159,10 @@
             </div>
           </section>
       
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+          <div class="project-options grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
             <!-- LOADING PROJECT FROM YOUR DEVICE -->
             <button
-              on:click="openWorkspaceFromDevice"
+              s-show="supportsFolders && !compact" on:click="openWorkspaceFromDevice"
               s-disabled="loadingWorkspace"
               class="group relative h-full flex flex-col p-6 bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-800/50 transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] text-left"
             >
@@ -415,15 +413,16 @@
               </svg>
               Projects
             </button>
+            <button s-show="supportsFolders && !compact" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300">Folder options</button>
             <!-- SAVE PROJECT -->
             <button
-              on:click="saveWorkspace"
+              s-show="supportsFolders && !compact" on:click="saveWorkspace"
               s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
               aria-label="save project"
               s-tooltip="'Save project to disk'"
               class="disabled:opacity-40 disabled:cursor-not-allowed group flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 hover:text-white px-3 py-1.5 rounded border border-slate-700 hover:border-slate-500 transition-all shadow-sm"
             >
-              <span class="hidden sm:inline">save</span>
+              <span class="hidden sm:inline">Save</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors"
@@ -467,7 +466,7 @@
         <div
           role="status"
           aria-live="polite"
-          s-show="project"
+          s-show="project && recoveryState === 'error'"
           class="shrink-0 flex items-center gap-3 border-b border-slate-800 px-4 py-2 text-xs bg-slate-900/50"
         >
           <span
@@ -486,7 +485,7 @@
         </div>
     
         <section
-          s-show="project"
+          s-show="project && (diskConflicts.length || (diskPanelOpen && !compact))"
           aria-label="Device folder changes"
           class="shrink-0 max-h-72 overflow-y-auto border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-xs"
         >
@@ -576,7 +575,12 @@
           </template>
         </section>
     
-        <!-- Explorer and EDITORS -->
+        <nav class="mobile-panels" aria-label="Workspace panels">
+          <button on:click="selectPanel('files')" s-class="!isMobile ? 'current' : 'inactive'">Files</button>
+          <button on:click="selectPanel('editor')" s-class="isMobile && !showTerminal && !showPreview ? 'current' : 'inactive'">Editor</button>
+          <button on:click="selectPanel('terminal')" s-class="isMobile && showTerminal && !showPreview ? 'current' : 'inactive'">Terminal</button>
+          <button on:click="selectPanel('preview')" s-class="isMobile && showPreview ? 'current' : 'inactive'">Preview</button>
+        </nav>
         <div class="flex-1 flex overflow-hidden">
           <!-- EXPLORER -->
           <template s-if="!isMobile">
@@ -952,7 +956,7 @@
           <!-- OPEN EDITORS | new bubble design implementation -->
           <!-- standard gap between EDITOR/TERMINAL and PREVIEW is 1.5 across. incress it and the gaps increases. and border is slate-800 -->
           <main
-            id="viewing-area"
+            id="viewing-area" s-class="!isMobile ? 'files-open' : showPreview ? 'preview-open' : showTerminal ? 'terminal-open' : 'editor-open'"
             class="flex-1 flex flex-row gap-1.5 min-w-0 overflow-hidden p-2"
           >
             <div class="flex-1 flex gap-1.5 flex-col min-w-0">
@@ -1050,7 +1054,7 @@
                             <div
                               s-id="file.id"
                               s-show="file.isSupported && file.viewType === 'text' "
-                              s-class="file.isReadOnly ? 'opacity-50 grayscale cursor-not-allowed' : ''"
+                              s-class="file.isReadOnly ? 'opacity-50 grayscale cursor-not-allowed' : 'editable'"
                               class="cm-target flex-1 bg-transparent px-4 py-4 outline-none resize-none font-mono text-sm leading-relaxed text-slate-300 placeholder-slate-700 size-full overflow-auto"
                             ></div>
                 
