@@ -1,5 +1,5 @@
 <section
-  s-show="project && (diskConflicts.length || (diskPanelOpen && !compact))"
+  s-show="project && (diskConflicts.length || diskPanelOpen)"
   aria-label="Device folder changes"
   class="shrink-0 max-h-72 overflow-y-auto border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-xs"
 >
@@ -7,7 +7,11 @@
     <strong class="text-slate-300" s-text="workspaceStorageLabel(project, diskPending, diskConflicts)"></strong>
     <span class="text-slate-500" s-show="project?.diskCheckedAt" s-text="diskCheckLabel(project?.diskCheckedAt)"></span>
   </div>
-  <div class="flex flex-wrap items-center gap-3">
+  <div s-show="project?.importedFolder" class="flex flex-wrap gap-3 py-2">
+    <button class="text-cyan-300" on:click="chooseDeviceFolder()" s-disabled="checkingDisk || loadingWorkspace">Update from folder</button>
+    <span s-text="diskSyncMessage || 'Select the same folder to check for updates. Edits stay in the browser.'"></span>
+  </div>
+  <div s-show="supportsFolders" class="flex flex-wrap items-center gap-3">
     <p
       role="status"
       class="flex-1 text-slate-400"
@@ -34,7 +38,7 @@
       <strong class="break-all text-amber-200" s-text="conflict.path"></strong>
       <p class="mt-1 text-slate-300">
         Both the workspace and device folder changed. Choose which version to
-        keep in the workspace; Save applies your choice to disk.
+        keep in the workspace.
       </p>
       <div class="mt-2 grid grid-cols-2 gap-3">
         <details>

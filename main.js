@@ -17,6 +17,9 @@ import WorkSpace from "./state/index";
 Shadow.state("Workspace", WorkSpace);
 
 async function startEditor() {
+  if (import.meta.env.PROD && window.crossOriginIsolated && navigator.serviceWorker) {
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + "isolation-sw.js").catch(console.warn);
+  }
   if (import.meta.env.PROD && !window.crossOriginIsolated) {
     const workers = navigator.serviceWorker;
     if (workers && !workers.controller) {

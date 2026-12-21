@@ -161,11 +161,11 @@ export default {
       }
       this.openTabs = this.openTabs.map(tab => ({ ...tab, isPinned: snapshot.ui.tabs.find(saved => saved.path === tab.path)?.isPinned !== false }));
       this.activeFile = this.openTabs.find(tab => tab.path === snapshot.ui?.activePath) || this.openTabs[0] || null;
-      this.showTerminal = !!snapshot.ui?.showTerminal;
+      this.showTerminal = true;
       this.runtime.restoring = false;
       this.queueRecovery();
       await this.persistProject();
-      this.logToOutput('Recovery', 'Project restored. Dependencies and running processes are not restored; run npm install and restart your dev server if needed.');
+      this.logToOutput('Recovery', 'Project restored. Start your dev server when ready.');
     } catch (error) {
       this.storageError = `Could not restore this project: ${error.message}`;
       this.logToOutput('Recovery', this.storageError, 'error');
@@ -186,7 +186,7 @@ export default {
     this.activeFile = null;
     this.isAppReady = false;
     this.mode = null;
-    this.Terminal.clear();
+    this.showTerminal = false;
     await this.refreshProjectLibrary();
   },
 };

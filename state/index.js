@@ -16,6 +16,8 @@ import { FitAddon } from "@xterm/addon-fit";
 const compactLayout = () => window.matchMedia("(max-width: 767px), (max-width: 960px) and (pointer: coarse)").matches;
 
 export default function () {
+  // Keep xterm, DOM and stream objects outside reactive arrays.
+  const sessions = new Map();
   return {
     // 1. Initial Local State Signatures
     runtime: {
@@ -48,6 +50,14 @@ export default function () {
     isAppReady: false,
     WebContainerInstance: null,
     Terminal: new Terminal(TERMINAL_OPTIONS), // Instantiated safely inside constructor limits
+    sessions: () => sessions,
+    createTerminal: () => ({ terminal: new Terminal(TERMINAL_OPTIONS), fit: new FitAddon() }),
+    sessionIds: [],
+    activeSession: 0,
+    nextSession: 1,
+    spawningShell: false,
+    activeBottomTab: "terminal",
+    installStatus: "",
     shellProcess: null,
     fitAddon: new FitAddon(),
     outputLogs: [],
@@ -58,9 +68,16 @@ export default function () {
     openTabs: [],
     loadingWorkspace: false,
     clickTimer: null,
+    canImportFolder: "webkitdirectory" in document.createElement("input"),
     supportsFolders: typeof window.showDirectoryPicker === "function",
     diskPanelOpen: false,
     compact: compactLayout(),
+    positionActions(event) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const menu = document.getElementById("file-actions");
+      menu.style.right = Math.max(8, window.innerWidth - rect.right) + "px";
+      menu.style.top = Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 206)) + "px";
+    },
     selectPanel(panel) {
       this.isMobile = panel !== "files";
       this.showPreview = panel === "preview";

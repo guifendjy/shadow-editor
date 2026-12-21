@@ -27,7 +27,7 @@ const assert = require('node:assert/strict');
    await window.__workspace.refreshProjectLibrary();
   });
   const card=()=>page.getByRole('button',{name:/Disk fixture.*Continue/});
-  const ready=()=>page.waitForFunction(()=>window.__workspace.isAppReady&&!window.__workspace.loadingWorkspace&&!window.__workspace.checkingDisk,{}, {timeout:60000});
+  const ready=()=>page.waitForFunction(()=>window.__workspace.isAppReady&&!window.__workspace.loadingWorkspace&&!window.__workspace.checkingDisk&&!window.__workspace.runtime.diskSaveInProgress,{}, {timeout:60000});
   await card().click(); await ready();
   const initial=await page.evaluate(async()=>{
    const s=window.__workspace;return {external:await s.WebContainerInstance.fs.readFile('external.txt','utf-8'), editor:s.activeFile.content,local:await s.WebContainerInstance.fs.readFile('local.txt','utf-8'),files:await s.WebContainerInstance.fs.readdir('/'),conflicts:s.diskConflicts.map(c=>c.path),binary:[...await s.WebContainerInstance.fs.readFile('same.bin')],modified:s.files.find(f=>f.path==='same.bin').isModified};

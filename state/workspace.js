@@ -5,6 +5,50 @@ import { ENV_MODES, IGNORED_NAMES, TEMPLATES } from "./constants.js";
 import uniqid from "../utils.js";
 
 export default {
+  chooseDeviceFolder() {
+    if (this.supportsFolders && !this.project) return this.openWorkspaceFromDevice();
+    document.getElementById("folder-import").click();
+  },
+
+  async importDeviceFolder(event) {
+    const files = Array.from(event.target.files);
+    event.target.value = "";
+    if (!files.length || this.loadingWorkspace || this.checkingDisk) return;
+    const project = this.project;
+    const name = files[0].webkitRelativePath.split("/")[0];
+    if (project && project.importedFolder !== name) {
+      this.diskSyncMessage = "Select the original folder: " + project.importedFolder;
+      return;
+    }
+    this.loadingWorkspace = true;
+    try {
+      const tree = Object.create(null);
+      let size = 0;
+      for (const file of files) {
+        const [root, ...parts] = file.webkitRelativePath.split("/");
+        if (!root || root !== name || !parts.length || parts.some(part => !part || part === "." || part === ".." || part.includes("\\")))
+          throw new Error("Select one project folder.");
+        const path = parts.join("/");
+        if (!isRecoveryPath(path)) continue;
+        size += file.size;
+        if (size > 64 * 1024 * 1024) throw new Error("Choose a project smaller than 64 MiB.");
+        putEntry(tree, path, { file: { contents: new Uint8Array(await file.arrayBuffer()) } });
+      }
+      if (!Object.keys(tree).length) throw new Error("No project files found.");
+      this.loadingWorkspace = false;
+      if (project) {
+        if (this.project?.id !== project.id || !window.confirm("Update from " + name + "? Missing files may be removed from the browser copy. Conflicting edits will be kept for review.")) return;
+        await this.checkExternalDiskChanges({ importedTree: tree });
+      } else {
+        await this.initWorkspace(tree, ENV_MODES.WORKSPACE, { name, importedFolder: name });
+      }
+    } catch (error) {
+      this.raiseError({ code: "FOLDER_OPEN_FAILED", source: "Workspace", title: "Cannot import folder", message: error.message, cause: error });
+    } finally {
+      this.loadingWorkspace = false;
+    }
+  },
+
   async openWorkspaceFromDevice() {
     if (this.loadingWorkspace || this.WebContainerInstance) return;
     try {
@@ -313,7 +357,7 @@ export default {
       this.runtime.diskDirectories = directories;
       if (project && this.project?.id === project.id) {
         this.project = { ...this.project, storageVersion: 1, needsRelink: false,
-          directoryHandle: destination, folderAccess: 'available',
+          importedFolder: null, directoryHandle: destination, folderAccess: 'available',
           name: project.name === 'Untitled project' ? destination.name : project.name,
           lastDiskSavedAt: Date.now(), diskCheckedAt: Date.now() };
         this.workspaceName = this.project.name;
@@ -376,7 +420,7 @@ export default {
       "Template",
       name === "node-basic"
         ? "Run npm start in the terminal."
-        : "Run npm install, then npm run dev in the terminal. Use npm run build for a production build.",
+        : "After dependencies install, run npm run dev. Use npm run build for a production build.",
     );
     this.showTerminal = true;
     requestAnimationFrame(() => this.fitAddon.fit());

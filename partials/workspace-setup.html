@@ -91,9 +91,10 @@
     </section>
 
     <div class="project-options grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+      <input hidden id="folder-import" type="file" webkitdirectory multiple on:change="importDeviceFolder($event)" />
       <!-- LOADING PROJECT FROM YOUR DEVICE -->
       <button
-        s-show="supportsFolders && !compact" on:click="openWorkspaceFromDevice"
+        s-show="supportsFolders || canImportFolder" on:click="chooseDeviceFolder()"
         s-disabled="loadingWorkspace"
         class="group relative h-full flex flex-col p-6 bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-800/50 transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] text-left"
       >
@@ -114,9 +115,9 @@
             />
           </svg>
         </div>
-        <h3 class="text-xl font-bold text-white mb-2">Open Local</h3>
-        <p class="text-slate-500 text-sm">
-          Import a folder. Use Save to write your changes back.
+        <h3 class="text-xl font-bold text-white mb-2" s-text="supportsFolders ? 'Open folder' : 'Import folder'">Open Local</h3>
+        <p class="text-slate-500 text-sm" s-text="supportsFolders ? 'Sync changes from your device. Use Save to write back.' : 'Import a browser copy. Select the folder again to update it. Changes stay in this browser.'">
+          Open a device folder.
         </p>
       </button>
 

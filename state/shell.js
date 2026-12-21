@@ -53,6 +53,7 @@ export default {
           template: projectOptions.template || null,
           directoryHandle: projectOptions.directoryHandle || null,
         });
+        if (projectOptions.importedFolder) this.project = { ...this.project, importedFolder: projectOptions.importedFolder };
         this.workspaceName = this.project.name;
         this.diskPending = restored ? !!restored.diskPending : !this.project.directoryHandle;
         this.mode = this.project.directoryHandle ? ENV_MODES.WORKSPACE : selectedMode;
@@ -82,6 +83,8 @@ export default {
           await this.persistProject?.();
         }
         this.logToOutput("Workspace", "Ready.", "success");
+        if (fileSystemTree?.["package.json"]?.file && !this.diskConflicts.length)
+          void this.installDependencies(fileSystemTree);
         return true;
       } catch (cause) {
         // Cleanup failures must never mask the original startup failure.
@@ -143,6 +146,7 @@ export default {
     this.runtime.saves?.clear();
     this.runtime.fileStates?.clear();
     this.runtime.diskSaveInProgress = false;
+    this.runtime.importedTree = null;
     this.project = null;
     this.checkingDisk = false;
     this.diskConflicts = [];
@@ -154,7 +158,17 @@ export default {
     this.entryCreation = null;
     this.compatibilityWarning = null;
     const container = this.WebContainerInstance;
-    const process = this.shellProcess;
+    const pool = this.sessions?.();
+    const process = pool?.size ? null : this.shellProcess;
+    if (pool) {
+      for (const session of pool.values()) this.disposeSession(session);
+      pool.clear();
+    }
+    this.spawningShell = false;
+    this.sessionIds = [];
+    this.activeSession = 0;
+    this.nextSession = 1;
+    this.installStatus = "";
     const watcher = this.runtime.watcher;
     const disposables = this.runtime.disposables.splice(0);
 
@@ -178,39 +192,106 @@ export default {
   },
 
   async bootTerminalShell() {
-    const terminalEl = document.getElementById("terminal-container");
-    if (!terminalEl) throw new Error("Terminal element is unavailable.");
-    if (!this.runtime.terminalOpened) {
-      this.Terminal.loadAddon(this.fitAddon);
-      this.Terminal.open(terminalEl);
-      this.runtime.terminalOpened = true;
-    }
-    this.shellProcess = await this.startShell(
-      this.WebContainerInstance,
-      this.Terminal,
-    );
+    this.activeBottomTab = "terminal";
+    this.showTerminal = this.project.origin !== "empty" || this.runtime.restoring;
+    await this.addSession(true);
     await this.setupFileSystemWatcher();
     this.logToOutput("Terminal", "Shell connected.", "success");
   },
 
-  async startShell(webcontainerInstance, terminal) {
-    const unsubscribe = webcontainerInstance.on("server-ready", (port, url) => {
-      this.previewUrl = url;
-      if (this.compact) this.selectPanel("preview");
-      else this.showPreview = true;
-      this.logToOutput(
-        "System",
-        `Server ready at ${url} (port ${port})`,
-        "success",
-      );
+  async addSession(first = false) {
+    if (this.spawningShell || !this.WebContainerInstance) return;
+    const root = document.getElementById("terminal-container");
+    if (!root) throw new Error("Terminal element is unavailable.");
+    const container = this.WebContainerInstance;
+    const id = this.nextSession++;
+    const { terminal, fit } = first && !this.runtime.terminalOpened
+      ? { terminal: this.Terminal, fit: this.fitAddon } : this.createTerminal();
+    const host = document.createElement("div");
+    host.style.height = "100%";
+    const session = { id, host, terminal, fit, dispose: [] };
+    this.spawningShell = true;
+    try {
+      root.append(host);
+      terminal.loadAddon(fit);
+      terminal.open(host);
+      this.runtime.terminalOpened = true;
+      if (root.clientWidth && root.clientHeight) fit.fit();
+      terminal.writeln("\x1b[1;36mShadow\x1b[0m  Have a great coding session!\r\n");
+      session.process = await this.startShell(container, terminal, session, first);
+      if (this.WebContainerInstance !== container) {
+        this.disposeSession(session);
+        return;
+      }
+      this.sessions().set(id, session);
+      this.sessionIds = [...this.sessions().keys()];
+      this.switchSession(id);
+    } catch (error) {
+      this.disposeSession(session);
+      if (first) throw error;
+      this.raiseError({ code: "SHELL_BOOT_FAILED", source: "Terminal", title: "Could not open terminal", message: error.message, cause: error });
+    } finally {
+      if (this.WebContainerInstance === container) this.spawningShell = false;
+    }
+  },
+
+  switchSession(id) {
+    const selected = this.sessions().get(id);
+    if (!selected) return;
+    this.activeBottomTab = "terminal";
+    this.activeSession = id;
+    for (const session of this.sessions().values()) session.host.hidden = session !== selected;
+    this.Terminal = selected.terminal;
+    this.fitAddon = selected.fit;
+    this.shellProcess = selected.process;
+    const tab = document.querySelector(".session-tabs");
+    if (tab && id === this.sessionIds.at(-1)) requestAnimationFrame(() => { tab.scrollLeft = tab.scrollWidth; });
+    requestAnimationFrame(() => {
+      if (selected.host.clientWidth && selected.host.clientHeight) selected.fit.fit();
     });
-    this.runtime.disposables.push(unsubscribe);
+  },
+
+  disposeSession(session) {
+    for (const release of session.dispose.splice(0)) {
+      try { release(); } catch { /* The stream may already be closed. */ }
+    }
+    try { session.process?.kill(); } catch { /* Already exited. */ }
+    session.terminal.dispose();
+    session.host.remove();
+  },
+
+  closeSession() {
+    const pool = this.sessions();
+    if (pool.size < 2 || this.spawningShell) return;
+    const session = pool.get(this.activeSession);
+    if (session.process && !window.confirm("Close terminal " + session.id + " and stop its running command?")) return;
+    pool.delete(session.id);
+    this.disposeSession(session);
+    this.sessionIds = [...pool.keys()];
+    this.switchSession(this.sessionIds.at(-1));
+  },
+
+  async startShell(webcontainerInstance, terminal, session = null, first = true) {
+    if (first) {
+      const unsubscribe = webcontainerInstance.on("server-ready", (port, url) => {
+        this.previewUrl = url;
+        if (this.compact) this.selectPanel("preview");
+        else this.showPreview = true;
+        this.logToOutput(
+          "System",
+          `Server ready at ${url} (port ${port})`,
+          "success",
+        );
+      });
+      this.runtime.disposables.push(unsubscribe);
+    }
+    const releases = session?.dispose || this.runtime.disposables;
     const shellProcess = await webcontainerInstance.spawn("jsh", {
       terminal: { cols: terminal.cols, rows: terminal.rows },
     });
     let connected = true;
     let reported = false;
-    this.runtime.disposables.push(() => {
+    releases.push(() => {
       connected = false;
     });
     const reportConnectionFailure = (cause) => {
@@ -258,7 +339,7 @@ export default {
         reportConnectionFailure(err);
       }
     });
-    this.runtime.disposables.push(
+    releases.push(
       () => data.dispose(),
       () => resize.dispose(),
       () => input.releaseLock(),
@@ -272,14 +353,57 @@ export default {
         connected = false;
         data.dispose();
         resize.dispose();
+        if (session) {
+          session.process = null;
+          terminal.writeln("\r\nSession ended. Tap + to open another.");
+        }
         if (this.shellProcess === shellProcess) this.shellProcess = null;
       })
       .catch(reportConnectionFailure);
     return shellProcess;
   },
 
+  async installDependencies(tree) {
+    const container = this.WebContainerInstance;
+    const current = () => this.WebContainerInstance === container;
+    try {
+      const raw = tree["package.json"].file.contents;
+      const pkg = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw));
+      if (!["dependencies", "devDependencies", "optionalDependencies"].some(key => Object.keys(pkg[key] || {}).length) && !pkg.workspaces) return;
+      if ((pkg.packageManager && !pkg.packageManager.startsWith("npm@")) ||
+          ["yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb"].some(key => tree[key])) {
+        this.installStatus = "Use this project's package manager to install dependencies.";
+        return;
+      }
+      this.installStatus = "Installing dependencies…";
+      const command = tree["package-lock.json"] || tree["npm-shrinkwrap.json"] ? "ci" : "install";
+      const task = await container.spawn("npm", [command, "--ignore-scripts", "--no-save", "--no-audit", "--no-fund", "--no-progress"]);
+      if (!current()) { task.kill(); return; }
+      const read = task.output.pipeTo(new WritableStream({ write: data => {
+        if (current()) this.logToOutput("npm", data);
+      }}));
+      const [code] = await Promise.all([task.exit, read]);
+      if (!current()) return;
+      if (code) throw new Error("npm " + command + " exited with code " + code);
+      this.installStatus = "Dependencies ready · install scripts skipped";
+      this.logToOutput("npm", this.installStatus, "success");
+    } catch (error) {
+      if (!current()) return;
+      this.installStatus = "Install failed · see Output";
+      this.logToOutput("npm", error.message, "error");
+    }
+  },
+
   dismissCompatibilityWarning() {
     this.compatibilityWarning = null;
+  },
+
+  sendTerminalKey(key) {
+    if (!this.shellProcess || !this.showTerminal) return;
+    const prefix = this.Terminal.modes.applicationCursorKeysMode ? "\x1bO" : "\x1b[";
+    const keys = { up: prefix + "A", down: prefix + "B", right: prefix + "C", left: prefix + "D",
+      enter: "\r", escape: "\x1b", tab: "\t", space: " ", interrupt: "\x03" };
+    if (Object.hasOwn(keys, key)) this.Terminal.input(keys[key], true);
   },
 
   toggleTerminal() {

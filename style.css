@@ -96,3 +96,75 @@ body > [s-state="Workspace"], body, html { height: 100dvh; }
   #viewing-area > div > div:first-child { overflow-y: auto; }
   .mobile-panels button { height: 36px; }
 }
+
+.terminal-keys { display: none; }
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1366px) {
+  .terminal-keys {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    flex: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #0b1221;
+    border-top: 1px solid #1e293b;
+  }
+  .terminal-keys button {
+    min-height: 42px;
+    font: 13px ui-monospace, monospace;
+    color: #a5b4cb;
+    touch-action: manipulation;
+  }
+  .terminal-keys button:nth-child(n+3):nth-child(-n+8) { font-size: 19px; }
+  .terminal-keys button:active { color: #67e8f9; background: #172a40; }
+}
+@media (max-width: 767px), (max-width: 960px) and (pointer: coarse) {
+  header > div:last-child { gap: 8px; }
+  header [aria-label="save project"] { padding: 9px; }
+  header [aria-label="save project"] span { display: none; }
+  [aria-label="Device folder changes"] { max-height: 36dvh; }
+  [aria-label="Device folder changes"] p { flex-basis: 100%; }
+  [aria-label="Device folder changes"] button { min-height: 36px; }
+}
+@media (max-width: 400px) {
+  header > div:first-child span { display: none; }
+}
+
+.file-more { display: none; }
+#file-actions {
+  position: fixed; inset: auto; margin: 0; width: 208px; max-height: 90dvh;
+  background: #111d30; color: #e2e8f0; padding: 6px;
+  border-radius: 16px; border: 1px solid #30415a; box-shadow: 0 12px 40px #0008;
+}
+#file-actions::backdrop { background: #02061755; }
+#file-actions button {
+  display: flex; gap: 12px; align-items: center; width: 100%; min-height: 46px;
+  font-size: 14px; padding: 0 10px; border-radius: 10px;
+}
+#file-actions span { color: #67e8f9; font-size: 20px; width: 24px; }
+#file-actions button:active, #file-actions button:focus-visible { background: #203452; }
+#file-actions button:disabled { opacity: .45; }
+@media (max-width: 767px), (pointer: coarse) and (max-width: 1366px) {
+  .file-tools { display: none; }
+  .file-more { display: block; color: #67e8f9; font-size: 14px; letter-spacing: 2px; width: 44px; }
+  #explorer-root { text-transform: none; font-size: 15px; font-weight: 600; }
+  [aria-label="Workspace explorer"] button[id^="explorer-"] { min-height: 44px; font-size: 15px; }
+  .terminal-keys button { min-height: 46px; }
+  header [aria-label="Back to projects"] { min-height: 38px; }
+}
+.session-bar, .session-tabs { display: flex; align-items: center; gap: 5px; }
+.session-bar { flex: none; background: #0b1221; padding: 3px 8px; border-bottom: 1px solid #1e293b; }
+.session-tabs { flex: 1; overflow-x: auto; scrollbar-width: none; }
+.session-bar button { flex: none; min-width: 34px; min-height: 30px; font-size: 18px; color: #94a3b8; }
+.session-tabs button { padding: 0 12px; font-size: 12px; font-weight: 600; border-radius: 8px; }
+.session-tabs .selected-shell { color: #67e8f9; background: #123045; }
+.install-state { font-size: 12px; color: #a5ddea; background: #0b1929; padding: 5px 12px; }
+@media (pointer: coarse) { .session-bar button { min-height: 38px; min-width: 40px; } }
+.terminal-keys button:last-child { font-size: 11px; letter-spacing: -.5px; }
+@media (max-height: 480px) and (pointer: coarse) {
+  .session-bar button { min-height: 30px; }
+  .terminal-keys button { min-height: 36px; }
+  .install-state { padding-block: 2px; }
+}
+@media (display-mode: standalone) {
+  body { background: #020617; }
+  header { padding-top: env(safe-area-inset-top); height: calc(48px + env(safe-area-inset-top)); }
+}

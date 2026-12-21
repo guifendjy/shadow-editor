@@ -26,8 +26,8 @@ export default {
     }
   },
 
-  async checkExternalDiskChanges({ requestPermission = false, duringSave = false, resolution = null, candidateHandle = null } = {}) {
-    if ((!this.project?.directoryHandle && !candidateHandle) || !this.WebContainerInstance) return true;
+  async checkExternalDiskChanges({ requestPermission = false, duringSave = false, resolution = null, candidateHandle = null, importedTree = null } = {}) {
+    if ((!this.project?.directoryHandle && !candidateHandle && !importedTree) || !this.WebContainerInstance) return true;
     if (this.checkingDisk || this.runtime.restoring || this.loadingWorkspace || (this.runtime.diskSaveInProgress && !duringSave)) return false;
     const container = this.WebContainerInstance, projectId = this.project.id;
     const generation = this.runtime.workspaceGeneration || 0;
@@ -35,7 +35,7 @@ export default {
     this.checkingDisk = true;
     try {
       // Start permission from the button gesture, before other asynchronous work.
-      const disk = await this.readLinkedDisk({ requestPermission, handle: candidateHandle || this.project.directoryHandle });
+      const disk = importedTree || await this.readLinkedDisk({ requestPermission, handle: candidateHandle || this.project.directoryHandle });
       if (!current()) return false;
       this.loadingWorkspace = true;
       this.runtime.diskSyncApplying = true;
@@ -75,6 +75,12 @@ export default {
       if (!current()) return false;
       this.project = { ...this.project, storageVersion: 1, needsRelink: false,
         directoryHandle: candidateHandle || this.project.directoryHandle, folderAccess: 'available', diskCheckedAt: Date.now() };
+      if (importedTree) {
+        this.runtime.importedTree = merged.diskConflicts.length ? importedTree : null;
+        this.diskSyncMessage = merged.diskConflicts.length ? "Review conflicting edits below." : "Browser copy updated. The device folder was not changed.";
+        return merged.diskConflicts.length === 0;
+      }
+      if (candidateHandle) this.project = { ...this.project, importedFolder: null };
       this.mode = 'WORKSPACE';
       this.diskSyncMessage = merged.diskConflicts.length ? 'External changes need review below. Both versions are preserved.' : 'Device folder checked. Save to write any remaining workspace changes.';
       if (resolution?.copyPath) this.diskSyncMessage += ` Your version is in ${resolution.copyPath}. Save to write it to disk.`;
@@ -194,6 +200,14 @@ export default {
 
   resolveDiskConflict(path, choice) {
     if (!['keep', 'disk', 'both'].includes(choice)) return;
+    if (this.project?.importedFolder) {
+      if (!this.runtime.importedTree) {
+        this.diskPanelOpen = true;
+        this.diskSyncMessage = "Update from folder again to verify the files before resolving conflicts.";
+        return;
+      }
+      return this.checkExternalDiskChanges({ importedTree: this.runtime.importedTree, resolution: { path, choice } });
+    }
     return this.checkExternalDiskChanges({ requestPermission: true, resolution: { path, choice } });
   },
 

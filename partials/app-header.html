@@ -114,10 +114,10 @@
       </svg>
       Projects
     </button>
-    <button s-show="supportsFolders && !compact" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300">Folder options</button>
+    <button s-show="supportsFolders || project?.importedFolder" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300" s-text="compact ? 'Folder' : 'Folder options'">Folder options</button>
     <!-- SAVE PROJECT -->
     <button
-      s-show="supportsFolders && !compact" on:click="saveWorkspace"
+      s-show="supportsFolders" on:click="saveWorkspace"
       s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
       aria-label="save project"
       s-tooltip="'Save project to disk'"

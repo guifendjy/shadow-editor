@@ -13,8 +13,14 @@
           s-text="workspaceName || 'Workspace'"
         ></div>
 
-        <!-- EXPLORER ACTION BUTTONS -->
-        <div class="flex shrink-0 items-center gap-1">
+        <button class="file-more" popovertarget="file-actions" aria-label="File actions" on:click="positionActions($event)">•••</button>
+        <div id="file-actions" popover="auto" aria-label="File actions">
+          <button popovertarget="file-actions" popovertargetaction="hide" on:click="executeCommand('file.new')" s-disabled="!canExecuteCommand('file.new')"><span>＋</span>New file</button>
+          <button popovertarget="file-actions" popovertargetaction="hide" on:click="executeCommand('folder.new')" s-disabled="!canExecuteCommand('folder.new')"><span>⊞</span>New folder</button>
+          <button popovertarget="file-actions" popovertargetaction="hide" on:click="refreshExplorer()"><span>↻</span>Refresh files</button>
+          <button popovertarget="file-actions" popovertargetaction="hide" on:click="collapseAllExplorerFolders()"><span>⇈</span>Collapse folders</button>
+        </div>
+        <div class="file-tools flex shrink-0 items-center gap-1">
           <button
             type="button"
             on:click="refreshExplorer()"
