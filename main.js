@@ -16,4 +16,27 @@ Shadow.store("ThemeStore", ThemeStore);
 import WorkSpace from "./state/index";
 Shadow.state("Workspace", WorkSpace);
 
-new Realm().initialize();
+async function startEditor() {
+  if (import.meta.env.PROD && !window.crossOriginIsolated) {
+    const workers = navigator.serviceWorker;
+    if (workers && !workers.controller) {
+      const controlled = new Promise(resolve =>
+        workers.addEventListener("controllerchange", resolve, { once: true })
+      );
+      await workers.register(import.meta.env.BASE_URL + "isolation-sw.js");
+      // The first navigation needs to pass through the worker for isolation.
+      await Promise.race([controlled, new Promise(resolve => setTimeout(resolve, 10000))]);
+      if (workers.controller) {
+        location.reload();
+        return;
+      }
+    }
+    throw new Error("WebContainer isolation unavailable");
+  }
+  new Realm().initialize();
+}
+
+startEditor().catch(error => {
+  console.error(error);
+  document.body.textContent = "Shadow Code could not start. Open this page directly in Chrome with site data and service workers enabled, then reload.";
+});
