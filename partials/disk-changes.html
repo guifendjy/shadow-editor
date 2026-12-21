@@ -1,5 +1,5 @@
 <section
-  s-show="project"
+  s-show="project && (diskConflicts.length || (diskPanelOpen && !compact))"
   aria-label="Device folder changes"
   class="shrink-0 max-h-72 overflow-y-auto border-b border-slate-800 bg-slate-900/60 px-4 py-2 text-xs"
 >

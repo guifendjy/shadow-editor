@@ -31,7 +31,7 @@
     <div
       role="status"
       aria-live="polite"
-      s-show="project"
+      s-show="project && recoveryState === 'error'"
       class="shrink-0 flex items-center gap-3 border-b border-slate-800 px-4 py-2 text-xs bg-slate-900/50"
     >
       <span
@@ -51,7 +51,12 @@
 
     {{> disk-changes}}
 
-    <!-- Explorer and EDITORS -->
+    <nav class="mobile-panels" aria-label="Workspace panels">
+      <button on:click="selectPanel('files')" s-class="!isMobile ? 'current' : 'inactive'">Files</button>
+      <button on:click="selectPanel('editor')" s-class="isMobile && !showTerminal && !showPreview ? 'current' : 'inactive'">Editor</button>
+      <button on:click="selectPanel('terminal')" s-class="isMobile && showTerminal && !showPreview ? 'current' : 'inactive'">Terminal</button>
+      <button on:click="selectPanel('preview')" s-class="isMobile && showPreview ? 'current' : 'inactive'">Preview</button>
+    </nav>
     <div class="flex-1 flex overflow-hidden">
       <!-- EXPLORER -->
       {{> sidebar-explorer}}
@@ -59,7 +64,7 @@
       <!-- OPEN EDITORS | new bubble design implementation -->
       <!-- standard gap between EDITOR/TERMINAL and PREVIEW is 1.5 across. incress it and the gaps increases. and border is slate-800 -->
       <main
-        id="viewing-area"
+        id="viewing-area" s-class="!isMobile ? 'files-open' : showPreview ? 'preview-open' : showTerminal ? 'terminal-open' : 'editor-open'"
         class="flex-1 flex flex-row gap-1.5 min-w-0 overflow-hidden p-2"
       >
         <div class="flex-1 flex gap-1.5 flex-col min-w-0">

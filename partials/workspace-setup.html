@@ -1,5 +1,5 @@
 <div
-  s-show="!isAppReady"
+  id="launcher" s-show="!isAppReady"
   class="flex mx-auto mb-5 overflow-auto p-6 scrollbar-none"
 >
   <div class="max-w-4xl w-full">
@@ -9,7 +9,7 @@
         <span class="text-cyan-500">Workspace</span>
       </h1>
       <p class="text-slate-400 text-md">
-        Choose how you want to begin your development session.
+        Start with a blank project or choose a template.
       </p>
     </div>
 
@@ -29,8 +29,7 @@
         </button>
       </div>
       <p class="mb-4 text-slate-500 text-sm">
-        Recovery copies stored in this browser. Save your projects to disk for a
-        separate backup.
+        Projects are stored in this browser. Clearing site data removes them.
       </p>
       <p s-show="libraryLoading" class="text-sm text-slate-300">
         Loading projects…
@@ -45,8 +44,7 @@
         s-show="!libraryLoading && !savedProjects.length && !storageError"
         class="border border-dashed border-slate-600 px-4 py-5 text-sm text-slate-300"
       >
-        Open a folder or create a project below. It will appear here
-        automatically.
+        Your projects will appear here automatically.
       </p>
       <div class="grid gap-3 sm:grid-cols-2">
         <template s-for="saved in savedProjects">
@@ -92,10 +90,10 @@
       </div>
     </section>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+    <div class="project-options grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
       <!-- LOADING PROJECT FROM YOUR DEVICE -->
       <button
-        on:click="openWorkspaceFromDevice"
+        s-show="supportsFolders && !compact" on:click="openWorkspaceFromDevice"
         s-disabled="loadingWorkspace"
         class="group relative h-full flex flex-col p-6 bg-slate-900 border border-slate-800 hover:border-cyan-500/50 hover:bg-slate-800/50 transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-[0.99] text-left"
       >

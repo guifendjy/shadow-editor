@@ -81,7 +81,12 @@ export default {
   },
   handleExplorerClickAction(item) {
     this.selectExplorerItem(item);
-    if (this.isFile(item)) this.handleFileClick(item);
+    if (this.isFile(item)) {
+      this.handleFileClick(item);
+      if (this.compact) this.selectPanel("editor");
+    } else if (this.compact && this.isFolder(item)) {
+      this.toggleExplorerFolder(item);
+    }
   },
 
   selectExplorerItem(item = null) {
@@ -371,6 +376,7 @@ export default {
     // Editor opening is a distinct step. Its failure never changes a draft.
     try {
       const opened = await this.openFile(item, true, { isCurrent: canOpen });
+      if (this.compact && opened !== false && canOpen()) this.selectPanel("editor");
       if (opened === false && canOpen())
         report(
           "ENTRY_OPEN_FAILED",

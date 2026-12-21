@@ -56,6 +56,8 @@ export default {
         this.workspaceName = this.project.name;
         this.diskPending = restored ? !!restored.diskPending : !this.project.directoryHandle;
         this.mode = this.project.directoryHandle ? ENV_MODES.WORKSPACE : selectedMode;
+        this.diskPanelOpen = false;
+        if (this.compact) this.isMobile = true;
         this.isAppReady = true;
         await new Promise((resolve) =>
           requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -194,7 +196,8 @@ export default {
   async startShell(webcontainerInstance, terminal) {
     const unsubscribe = webcontainerInstance.on("server-ready", (port, url) => {
       this.previewUrl = url;
-      this.showPreview = true;
+      if (this.compact) this.selectPanel("preview");
+      else this.showPreview = true;
       this.logToOutput(
         "System",
         `Server ready at ${url} (port ${port})`,

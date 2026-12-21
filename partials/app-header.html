@@ -114,15 +114,16 @@
       </svg>
       Projects
     </button>
+    <button s-show="supportsFolders && !compact" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300">Folder options</button>
     <!-- SAVE PROJECT -->
     <button
-      on:click="saveWorkspace"
+      s-show="supportsFolders && !compact" on:click="saveWorkspace"
       s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
       aria-label="save project"
       s-tooltip="'Save project to disk'"
       class="disabled:opacity-40 disabled:cursor-not-allowed group flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 hover:text-white px-3 py-1.5 rounded border border-slate-700 hover:border-slate-500 transition-all shadow-sm"
     >
-      <span class="hidden sm:inline">save</span>
+      <span class="hidden sm:inline">Save</span>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors"

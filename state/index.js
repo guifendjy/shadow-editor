@@ -13,6 +13,8 @@ import editorModule from "./editor.js";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 
+const compactLayout = () => window.matchMedia("(max-width: 767px), (max-width: 960px) and (pointer: coarse)").matches;
+
 export default function () {
   return {
     // 1. Initial Local State Signatures
@@ -56,7 +58,16 @@ export default function () {
     openTabs: [],
     loadingWorkspace: false,
     clickTimer: null,
-    isMobile: window.innerWidth < 768,
+    supportsFolders: typeof window.showDirectoryPicker === "function",
+    diskPanelOpen: false,
+    compact: compactLayout(),
+    selectPanel(panel) {
+      this.isMobile = panel !== "files";
+      this.showPreview = panel === "preview";
+      this.showTerminal = panel === "terminal";
+      if (this.showTerminal) requestAnimationFrame(() => this.fitAddon.fit());
+    },
+    isMobile: compactLayout(),
     showTerminal: false,
     showPreview: false,
     previewUrl: null,
@@ -92,15 +103,18 @@ export default function () {
       const cleanupKeybindings = this.installKeybindings();
       const cleanupPersistence = this.initializePersistence();
       const observer = new ResizeObserver(() => {
-        if (this.runtime.terminalOpened && this.showTerminal)
+        if (this.runtime.terminalOpened && this.showTerminal && terminal.clientWidth && terminal.clientHeight)
           this.fitAddon.fit();
       });
       const terminal = document.getElementById("terminal-container");
       if (terminal) observer.observe(terminal);
-      const handler = this.$throttle(
-        (e) => (this.isMobile = e.target.innerWidth < 768),
-        250,
-      );
+      const handler = () => {
+        const compact = compactLayout();
+        if (this.compact === compact) return;
+        this.compact = compact;
+        this.isMobile = compact;
+        this.diskPanelOpen = false;
+      };
       window.addEventListener("resize", handler);
 
       return () => {
