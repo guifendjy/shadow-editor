@@ -1,6 +1,18 @@
 // These are diagnostic hints based on process output, not proof of a package's
 // compatibility. Keep the original output and never rewrite dependencies.
+export function missingTypeScriptWasm(text) {
+  return /EIO:[^\n]*@webassembly\/typescript@7\.1\.2[^\n]*not found in cache/i.test(text);
+}
+
 export function diagnoseRuntimeOutput(text) {
+  if (missingTypeScriptWasm(text)) {
+    return {
+      code: "TYPESCRIPT_WASM_CACHE",
+      title: "TypeScript 7.1.2 is unavailable in this runtime",
+      message: "The browser runtime cannot fetch this TypeScript WebAssembly package.",
+      help: "For minibum, if your project allows TypeScript 7.0.2, try npm install minibum typescript@7.0.2 --save-exact. This updates your project dependencies.",
+    };
+  }
   const nativeFailure = /cannot find native binding|cannot load native addon|native addons? (?:are |is )?(?:not supported|disabled)|ERR_DLOPEN_FAILED|ERR_DLOPEN_DISABLED|failed to load native binding/i.test(text);
   if (nativeFailure && /rolldown|@oxc|oxc-parser/i.test(text)) {
     return {

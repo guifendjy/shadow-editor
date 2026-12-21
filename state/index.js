@@ -132,10 +132,21 @@ export default function () {
         this.isMobile = compact;
         this.diskPanelOpen = false;
       };
+      // Some mobile keyboards resize only the visual viewport.
+      const viewport = window.visualViewport;
+      const fitViewport = () => {
+        if (viewport?.scale === 1) {
+          document.documentElement.style.setProperty("--visible-height", viewport.height + "px");
+        }
+      };
+      fitViewport();
+      viewport?.addEventListener("resize", fitViewport);
       window.addEventListener("resize", handler);
 
       return () => {
         window.removeEventListener("resize", handler);
+        viewport?.removeEventListener("resize", fitViewport);
+        document.documentElement.style.removeProperty("--visible-height");
         observer.disconnect();
         cleanupKeybindings();
         cleanupPersistence();

@@ -76,7 +76,8 @@ body > [s-state="Workspace"], body, html { height: 100dvh; }
   .mobile-panels .current { color: #67e8f9; border-color: #22d3ee; background: #112435; }
   [aria-label="Workspace explorer"] { width: 100%; }
   [aria-label="Workspace explorer"] button { min-height: 40px; min-width: 36px; }
-  [aria-label="Workspace explorer"] input, .cm-content { font-size: 16px; }
+  [aria-label="Workspace explorer"] input { font-size: 16px; }
+  .cm-target .cm-scroller { font-size: clamp(13px, 3.5vw, 15px); line-height: 1.5; }
   #viewing-area { padding: 0; }
   #viewing-area.files-open, #viewing-area.preview-open > div,
   #viewing-area.terminal-open > div > div:first-child { display: none; }
@@ -103,7 +104,7 @@ body > [s-state="Workspace"], body, html { height: 100dvh; }
     display: grid;
     grid-template-columns: repeat(9, minmax(0, 1fr));
     flex: none;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding: 0 4px 4px;
     background: #0b1221;
     border-top: 1px solid #1e293b;
   }
@@ -166,5 +167,14 @@ body > [s-state="Workspace"], body, html { height: 100dvh; }
 }
 @media (display-mode: standalone) {
   body { background: #020617; }
-  header { padding-top: env(safe-area-inset-top); height: calc(48px + env(safe-area-inset-top)); }
+}
+body > div.h-screen {
+  box-sizing: border-box;
+  height: min(100dvh, var(--visible-height, 100dvh));
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+@media (pointer: coarse) {
+  #terminal-container textarea { font-size: 16px; }
+  .terminal-keys button:last-child { white-space: nowrap; }
 }

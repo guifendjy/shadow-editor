@@ -81,7 +81,7 @@
     <button aria-label="New terminal" on:click="addSession()" s-disabled="spawningShell">＋</button>
     <button aria-label="Close terminal" s-show="sessionIds.length > 1" on:click="closeSession()">×</button>
   </div>
-  <div class="install-state" role="status" s-show="installStatus && activeBottomTab === 'terminal'" s-text="installStatus"></div>
+  <div class="install-state" role="status" s-show="activeSession === 1 && installStatus && activeBottomTab === 'terminal'" s-text="installStatus"></div>
   <!-- terminal/ xterm.js -->
   <div
     s-show="activeBottomTab === 'terminal' "

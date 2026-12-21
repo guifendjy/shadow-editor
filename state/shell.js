@@ -2,7 +2,7 @@ import { normalizeProject } from "./storage-status.js";
 import { flatten } from "./disk-reconcile.js";
 import { createProject, initializeFileStates } from "./project-state.js";
 import { WebContainer } from "@webcontainer/api";
-import { createRuntimeOutputMonitor } from "./runtime-compatibility.js";
+import { createRuntimeOutputMonitor, missingTypeScriptWasm } from "./runtime-compatibility.js";
 import { ENV_MODES } from "./constants.js";
 
 export default {
@@ -217,7 +217,7 @@ export default {
       terminal.open(host);
       this.runtime.terminalOpened = true;
       if (root.clientWidth && root.clientHeight) fit.fit();
-      terminal.writeln("\x1b[1;36mShadow\x1b[0m  Have a great coding session!\r\n");
+      if (first) terminal.writeln("\x1b[1;36mShadow\x1b[0m  Have a great coding session!\r\n");
       session.process = await this.startShell(container, terminal, session, first);
       if (this.WebContainerInstance !== container) {
         this.disposeSession(session);
@@ -377,15 +377,37 @@ export default {
       }
       this.installStatus = "Installing dependencies…";
       const command = tree["package-lock.json"] || tree["npm-shrinkwrap.json"] ? "ci" : "install";
-      const task = await container.spawn("npm", [command, "--ignore-scripts", "--no-save", "--no-audit", "--no-fund", "--no-progress"]);
-      if (!current()) { task.kill(); return; }
-      const read = task.output.pipeTo(new WritableStream({ write: data => {
-        if (current()) this.logToOutput("npm", data);
-      }}));
-      const [code] = await Promise.all([task.exit, read]);
+      const install = async (...extra) => {
+        const task = await container.spawn("npm", [command, "--ignore-scripts", "--no-save", "--no-audit", "--no-fund", "--no-progress", ...extra]);
+        if (!current()) { task.kill(); return {}; }
+        let tail = "";
+        const read = task.output.pipeTo(new WritableStream({ write: data => {
+          if (!current()) return;
+          const text = data.replace(/\x1b\[[0-9;]*m/g, "");
+          tail = (tail + text).slice(-8192);
+          if (text.trim()) this.logToOutput("npm", text);
+        }}));
+        const [code] = await Promise.all([task.exit, read]);
+        return { code, tail };
+      };
+      let result = await install();
       if (!current()) return;
-      if (code) throw new Error("npm " + command + " exited with code " + code);
-      this.installStatus = "Dependencies ready · install scripts skipped";
+      const groups = [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies, pkg.peerDependencies];
+      // Preserve explicit TypeScript choices, lockfiles and workspace resolution.
+      const retry = result.code && missingTypeScriptWasm(result.tail) && command === "install" &&
+        groups.some(group => group?.minibum) && !groups.some(group => group?.typescript) &&
+        !pkg.overrides && !pkg.workspaces;
+      if (retry) {
+        this.installStatus = "Retrying with TypeScript 7.0.2…";
+        this.logToOutput("npm", this.installStatus);
+        result = await install("typescript@7.0.2");
+        if (!current()) return;
+      }
+      if (result.code) {
+        if (missingTypeScriptWasm(result.tail)) this.logToOutput("npm", "TypeScript 7.1.2 is unavailable in this WebContainer. Check your TypeScript constraints and lockfile.", "error");
+        throw new Error("npm " + command + " exited with code " + result.code);
+      }
+      this.installStatus = retry ? "Dependencies ready · TypeScript 7.0.2 · scripts skipped" : "Dependencies ready · install scripts skipped";
       this.logToOutput("npm", this.installStatus, "success");
     } catch (error) {
       if (!current()) return;

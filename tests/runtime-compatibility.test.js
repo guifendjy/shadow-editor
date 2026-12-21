@@ -79,3 +79,32 @@ test('shell preserves terminal bytes, keeps major errors separate, and ignores s
   output.close();
   for (const cleanup of state.runtime.disposables) cleanup();
 });
+
+test('only retry the known minibum cache miss without lockfiles or explicit TypeScript', async () => {
+  const message = "npm error EIO: '@webassembly/typescript@7.1.2' not found in cache";
+  assert.equal(diagnoseRuntimeOutput(message).code, 'TYPESCRIPT_WASM_CACHE');
+  for (const [deps, locked, failure, expected] of [
+    [{ minibum: '^2.3.2' }, false, message, 2],
+    [{ minibum: '^2.3.2' }, true, message, 1],
+    [{ minibum: '^2.3.2', typescript: '7.1.2' }, false, message, 1],
+    [{ other: '*' }, false, message, 1],
+    [{ minibum: '*' }, false, 'npm error ERESOLVE', 1],
+  ]) {
+    const calls = [];
+    const state = { logToOutput() {}, WebContainerInstance: {
+      async spawn(command, args) {
+        calls.push(args);
+        return { exit: Promise.resolve(calls.length === 1 ? 1 : 0),
+          output: new ReadableStream({ start(stream) { stream.enqueue(failure); stream.close(); } }) };
+      }
+    }};
+    const tree = { 'package.json': { file: { contents: JSON.stringify({ dependencies: deps }) } } };
+    if (locked) tree['package-lock.json'] = {};
+    await shell.installDependencies.call(state, tree);
+    assert.equal(calls.length, expected);
+    if (expected === 2) {
+      for (const arg of ['typescript@7.0.2', '--no-save', '--ignore-scripts']) assert.ok(calls[1].includes(arg));
+      assert.match(state.installStatus, /Dependencies ready/);
+    }
+  }
+});
