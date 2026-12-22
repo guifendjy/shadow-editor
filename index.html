@@ -4,17 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 
-    <meta name="theme-color" content="#0b1221" />
+    <meta name="theme-color" content="#090f17" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="manifest" href="/shadow-editor/manifest.webmanifest" />
     <link rel="icon" href="/shadow-editor/shadow-192.png" />
     <link rel="apple-touch-icon" href="/shadow-editor/shadow-180.png" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-375-667.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-375-812.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-390-844.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-393-852.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-402-874.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-414-896.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-428-926.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-430-932.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-440-956.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-768-1024.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-820-1180.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/shadow-editor/launch-1024-1366.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Shadow Code" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="application-name" content="Shadow Code" />
+    <link rel="icon" type="image/svg+xml" href="/shadow-editor/shadow.svg" />
+    <style>body{background:#090f17}#launch{z-index:20000;background:#090f17;place-items:center;display:grid;position:fixed;inset:0}</style>
     <title>Shadow Code</title>
-    <script type="module" crossorigin src="/shadow-editor/assets/index-D2RIsbpH.js"></script>
-    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-CGJc8Bbk.css">
+    <script type="module" crossorigin src="/shadow-editor/assets/index-9S-RpxVk.js"></script>
+    <link rel="stylesheet" crossorigin href="/shadow-editor/assets/index-k-jscWlp.css">
   </head>
 
   <body state>
+    <div id="launch" role="status"><img src="/shadow-editor/shadow.svg" width="76" height="76" alt="Loading Shadow Code" /></div>
     <div
       s-state="Workspace"
       s-effect="handleWindowResizeEffect"
@@ -308,7 +327,7 @@
         >
           <!-- Editor title -->
           <div class="flex items-center gap-4">
-            <div class="flex gap-1.5 text-xl font-bold">S</div>
+            <img class="brand-icon" src="/shadow-editor/shadow.svg" alt="Shadow Code" width="28" height="28" />
             <span
               class="text-xs text-nowrap overflow-hidden font-bold tracking-widest text-slate-500 uppercase"
               >Shadow Code</span
@@ -365,7 +384,7 @@
             </button>
         
             <button
-              on:click="showPreview = !showPreview"
+              on:click="togglePreview()"
               aria-label="Toggle Web Preview"
               s-tooltip="showPreview ? 'Hide preview' : 'Show preview'"
               class="p-1.5 rounded border border-transparent transition-all duration-200"
@@ -394,7 +413,7 @@
             </button>
           </div>
           <!-- Option buttons -->
-          <div class="flex items-center gap-3">
+          <div class="project-actions flex items-center gap-3">
             <button
               type="button"
               on:click="returnToProjects()"
@@ -422,13 +441,13 @@
             <button s-show="supportsFolders || project?.importedFolder" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300" s-text="compact ? 'Folder' : 'Folder options'">Folder options</button>
             <!-- SAVE PROJECT -->
             <button
-              s-show="supportsFolders" on:click="saveWorkspace"
+              on:click="saveCurrentProject()"
               s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
               aria-label="save project"
-              s-tooltip="'Save project to disk'"
+              s-tooltip="supportsFolders ? 'Save project to disk' : 'Save a browser copy'"
               class="disabled:opacity-40 disabled:cursor-not-allowed group flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 hover:text-white px-3 py-1.5 rounded border border-slate-700 hover:border-slate-500 transition-all shadow-sm"
             >
-              <span class="hidden sm:inline">Save</span>
+              <span s-text="browserSaved ? 'Saved' : 'Save'">Save</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors"
@@ -441,29 +460,6 @@
                   stroke-linejoin="round"
                   stroke-width="2"
                   d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-                />
-              </svg>
-            </button>
-            <!-- PUBLISH PROJECT -->
-            <button
-              disabled
-              s-tooltip="'Publishing is not configured'"
-              aria-label="publish project"
-              class="disabled:opacity-40 disabled:cursor-not-allowed disabled:grayscale group flex items-center gap-2 text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded transition-all shadow-lg shadow-cyan-900/20"
-            >
-              <span class="hidden sm:inline">Publish</span>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="w-4 h-4 text-cyan-100"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
                 />
               </svg>
             </button>
@@ -966,7 +962,9 @@
                   </template>
                 </div>
               </div>
-            </aside>
+              <button class="split-grip grip-explorer" aria-label="Resize explorer" title="Drag or use arrow keys to resize"
+              on:pointerdown="resizePanel($event, 'explorer')" on:keydown="resizePanel($event, 'explorer')"></button>
+          </aside>
           </template>
     
           <!-- OPEN EDITORS | new bubble design implementation -->
@@ -1150,7 +1148,7 @@
               <!-- TERMINAL AREA AND LOGS -->
               <div
                 s-show="showTerminal"
-                class="h-80 flex flex-col shrink-0 border border-slate-800"
+                class="terminal-panel h-80 flex flex-col shrink-0 border border-slate-800"
               >
                 <!-- bottom tab toggle -->
                 <div
@@ -1223,6 +1221,7 @@
                 </template>
                 <div class="session-bar" s-show="activeBottomTab === 'terminal'">
                   <div class="session-tabs">
+                    <svg class="shell-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
                     <template s-for="sid in sessionIds">
                       <button on:click="switchSession(sid)" s-class="activeSession === sid ? 'selected-shell' : 'idle-shell'" s-text="'Shell ' + sid"></button>
                     </template>
@@ -1249,6 +1248,9 @@
                     <button type="button" aria-label="Space" on:click="sendTerminalKey('space')">␣</button>
                     <button type="button" aria-label="Enter" on:click="sendTerminalKey('enter')">↵</button>
                     <button type="button" aria-label="Interrupt" on:click="sendTerminalKey('interrupt')">Ctrl C</button>
+                    <button type="button" aria-label="Toggle keyboard" on:click="toggleKeyboard()">
+                      <svg width="21" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="1" width="22" height="16" rx="3"/><path stroke-dasharray="2 2" d="M5 6h15M5 9h15"/><path d="M7 13h10"/></svg>
+                    </button>
                   </div>
                 </div>
                 <!-- output logs-->
@@ -1281,19 +1283,21 @@
                     </div>
                   </template>
                 </div>
+                <button class="split-grip grip-terminal" aria-label="Resize editor and terminal" title="Drag or use arrow keys to resize"
+                  on:pointerdown="resizePanel($event, 'terminal')" on:keydown="resizePanel($event, 'terminal')"></button>
               </div>
             </div>
             <!-- PREVIEW IFRAME -->
             <!-- preview -->
-            <aside s-show="showPreview" class="w-100 flex flex-col border border-slate-800">
+            <aside s-show="showPreview" s-class="previewExpanded ? 'expanded' : 'split'" class="preview-pane w-100 flex flex-col border border-slate-800">
               <div
-                class="h-10 flex items-center gap-3 px-3 shrink-0 border-b border-slate-800"
+                class="preview-tools h-10 flex items-center gap-3 px-3 shrink-0 border-b border-slate-800"
               >
                 <!-- go back preview -->
                 <button
-                  disabled
+                  s-disabled="previewIndex <= 0" on:click="movePreview(-1)"
                   aria-label="Back"
-                  s-tooltip="'Back navigation is not available yet'"
+                  s-tooltip="'Back'"
                   class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
                 >
                   <svg
@@ -1314,9 +1318,9 @@
                 </button>
                 <!-- go forward preview -->
                 <button
-                  disabled
+                  s-disabled="previewIndex >= previewHistory.length - 1" on:click="movePreview(1)"
                   aria-label="Forward"
-                  s-tooltip="'Forward navigation is not available yet'"
+                  s-tooltip="'Forward'"
                   class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
                 >
                   <svg
@@ -1335,40 +1339,14 @@
                     />
                   </svg>
                 </button>
-                <div
-                  class="flex-1 flex items-center gap-2 h-7 px-2.5 border border-slate-800 rounded text-slate-500 focus-within:border-cyan-500/50 transition-colors"
-                >
-                  <svg
-                    s-class="previewUrl && 'text-cyan-400' "
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-3.5 h-3.5 shrink-0"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="9" stroke-width="1.5" />
-                    <path
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      d="M3 12h18M12 3a14 14 0 010 18m0-18a14 14 0 000 18"
-                    />
-                  </svg>
-            
-                  <!-- url input field/disabled for now-->
-                  <input
-                    type="url"
-                    s-value="previewUrl"
-                    disabled
-                    aria-label="Preview address"
-                    placeholder="Enter address"
-                    class="w-full px-1 bg-transparent text-xs text-slate-300 placeholder:text-slate-600 outline-none"
-                  />
-                </div>
-            
+                <form on:submit="submitPreview($event)" class="address-box">
+                  <input name="address" id="preview-address" type="text" inputmode="url" enterkeyhint="go" autocomplete="off"
+                    spellcheck="false" s-value="previewUrl ? previewUrl.slice(previewOrigin.length) : ''"  s-disabled="!previewUrl"
+                    on:input="$event.target.setCustomValidity('')" aria-label="Preview address" placeholder="Waiting for server" />
+                </form>
                 <!-- refresh iframe -->
                 <button
-                  on:click="refreshPreview"
+                  on:click="refreshPreview" s-disabled="!previewUrl"
                   aria-label="Refresh Preview"
                   s-tooltip="'Refresh preview'"
                   class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
@@ -1388,15 +1366,18 @@
                     />
                   </svg>
                 </button>
+                <button aria-label="Open in browser" title="Open in browser" s-disabled="!previewUrl" on:click="openPreviewWindow()">↗</button>
+                <button class="expand-preview" aria-label="Expand preview" title="Expand preview" s-show="!compact && !previewExpanded" on:click="previewExpanded = true">⛶</button>
+                <button aria-label="Restore split view" title="Restore split view" s-show="previewExpanded" on:click="previewExpanded = false">⊟</button>
+                <button aria-label="Minimize preview" title="Minimize preview" on:click="minimizePreview()">−</button>
               </div>
-            
-              <div class="flex-1 bg-white relative">
+              <div class="flex-1 min-h-0 bg-white relative">
                 <iframe
                   s-ref="preview"
                   id="preview-iframe"
                   title="Workspace preview"
                   class="w-full h-full border-none shadow-inner"
-                  s-src="previewUrl"
+            
                 ></iframe>
             
                 <div
@@ -1408,6 +1389,8 @@
                   </p>
                 </div>
               </div>
+              <button class="split-grip grip-preview" aria-label="Resize preview" title="Drag or use arrow keys to resize"
+                on:pointerdown="resizePanel($event, 'preview')" on:keydown="resizePanel($event, 'preview')"></button>
             </aside>
           </main>
         </div>
