@@ -3,7 +3,7 @@
 >
   <!-- Editor title -->
   <div class="flex items-center gap-4">
-    <div class="flex gap-1.5 text-xl font-bold">S</div>
+    <img class="brand-icon" src="%BASE_URL%shadow.svg" alt="Shadow Code" width="28" height="28" />
     <span
       class="text-xs text-nowrap overflow-hidden font-bold tracking-widest text-slate-500 uppercase"
       >Shadow Code</span
@@ -60,7 +60,7 @@
     </button>
 
     <button
-      on:click="showPreview = !showPreview"
+      on:click="togglePreview()"
       aria-label="Toggle Web Preview"
       s-tooltip="showPreview ? 'Hide preview' : 'Show preview'"
       class="p-1.5 rounded border border-transparent transition-all duration-200"
@@ -89,7 +89,7 @@
     </button>
   </div>
   <!-- Option buttons -->
-  <div class="flex items-center gap-3">
+  <div class="project-actions flex items-center gap-3">
     <button
       type="button"
       on:click="returnToProjects()"
@@ -117,13 +117,13 @@
     <button s-show="supportsFolders || project?.importedFolder" on:click="diskPanelOpen = !diskPanelOpen" class="text-xs text-slate-300 hover:text-cyan-300" s-text="compact ? 'Folder' : 'Folder options'">Folder options</button>
     <!-- SAVE PROJECT -->
     <button
-      s-show="supportsFolders" on:click="saveWorkspace"
+      on:click="saveCurrentProject()"
       s-disabled="!project || loadingWorkspace || checkingDisk || runtime.diskSaveInProgress"
       aria-label="save project"
-      s-tooltip="'Save project to disk'"
+      s-tooltip="supportsFolders ? 'Save project to disk' : 'Save a browser copy'"
       class="disabled:opacity-40 disabled:cursor-not-allowed group flex items-center gap-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-300 hover:text-white px-3 py-1.5 rounded border border-slate-700 hover:border-slate-500 transition-all shadow-sm"
     >
-      <span class="hidden sm:inline">Save</span>
+      <span s-text="browserSaved ? 'Saved' : 'Save'">Save</span>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors"
@@ -136,29 +136,6 @@
           stroke-linejoin="round"
           stroke-width="2"
           d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"
-        />
-      </svg>
-    </button>
-    <!-- PUBLISH PROJECT -->
-    <button
-      disabled
-      s-tooltip="'Publishing is not configured'"
-      aria-label="publish project"
-      class="disabled:opacity-40 disabled:cursor-not-allowed disabled:grayscale group flex items-center gap-2 text-xs font-medium bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded transition-all shadow-lg shadow-cyan-900/20"
-    >
-      <span class="hidden sm:inline">Publish</span>
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="w-4 h-4 text-cyan-100"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
         />
       </svg>
     </button>

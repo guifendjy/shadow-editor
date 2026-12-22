@@ -1,13 +1,13 @@
 <!-- preview -->
-<aside s-show="showPreview" class="w-100 flex flex-col border border-slate-800">
+<aside s-show="showPreview" s-class="previewExpanded ? 'expanded' : 'split'" class="preview-pane w-100 flex flex-col border border-slate-800">
   <div
-    class="h-10 flex items-center gap-3 px-3 shrink-0 border-b border-slate-800"
+    class="preview-tools h-10 flex items-center gap-3 px-3 shrink-0 border-b border-slate-800"
   >
     <!-- go back preview -->
     <button
-      disabled
+      s-disabled="previewIndex <= 0" on:click="movePreview(-1)"
       aria-label="Back"
-      s-tooltip="'Back navigation is not available yet'"
+      s-tooltip="'Back'"
       class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
     >
       <svg
@@ -28,9 +28,9 @@
     </button>
     <!-- go forward preview -->
     <button
-      disabled
+      s-disabled="previewIndex >= previewHistory.length - 1" on:click="movePreview(1)"
       aria-label="Forward"
-      s-tooltip="'Forward navigation is not available yet'"
+      s-tooltip="'Forward'"
       class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
     >
       <svg
@@ -49,40 +49,14 @@
         />
       </svg>
     </button>
-    <div
-      class="flex-1 flex items-center gap-2 h-7 px-2.5 border border-slate-800 rounded text-slate-500 focus-within:border-cyan-500/50 transition-colors"
-    >
-      <svg
-        s-class="previewUrl && 'text-cyan-400' "
-        xmlns="http://www.w3.org/2000/svg"
-        class="w-3.5 h-3.5 shrink-0"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="9" stroke-width="1.5" />
-        <path
-          stroke-width="1.5"
-          stroke-linecap="round"
-          d="M3 12h18M12 3a14 14 0 010 18m0-18a14 14 0 000 18"
-        />
-      </svg>
-
-      <!-- url input field/disabled for now-->
-      <input
-        type="url"
-        s-value="previewUrl"
-        disabled
-        aria-label="Preview address"
-        placeholder="Enter address"
-        class="w-full px-1 bg-transparent text-xs text-slate-300 placeholder:text-slate-600 outline-none"
-      />
-    </div>
-
+    <form on:submit="submitPreview($event)" class="address-box">
+      <input name="address" id="preview-address" type="text" inputmode="url" enterkeyhint="go" autocomplete="off"
+        spellcheck="false" s-value="previewUrl ? previewUrl.slice(previewOrigin.length) : ''"  s-disabled="!previewUrl"
+        on:input="$event.target.setCustomValidity('')" aria-label="Preview address" placeholder="Waiting for server" />
+    </form>
     <!-- refresh iframe -->
     <button
-      on:click="refreshPreview"
+      on:click="refreshPreview" s-disabled="!previewUrl"
       aria-label="Refresh Preview"
       s-tooltip="'Refresh preview'"
       class="p-1.5 hover:bg-slate-800 rounded text-slate-400 hover:text-cyan-400 transition-colors"
@@ -102,15 +76,18 @@
         />
       </svg>
     </button>
+    <button aria-label="Open in browser" title="Open in browser" s-disabled="!previewUrl" on:click="openPreviewWindow()">↗</button>
+    <button class="expand-preview" aria-label="Expand preview" title="Expand preview" s-show="!compact && !previewExpanded" on:click="previewExpanded = true">⛶</button>
+    <button aria-label="Restore split view" title="Restore split view" s-show="previewExpanded" on:click="previewExpanded = false">⊟</button>
+    <button aria-label="Minimize preview" title="Minimize preview" on:click="minimizePreview()">−</button>
   </div>
-
-  <div class="flex-1 bg-white relative">
+  <div class="flex-1 min-h-0 bg-white relative">
     <iframe
       s-ref="preview"
       id="preview-iframe"
       title="Workspace preview"
       class="w-full h-full border-none shadow-inner"
-      s-src="previewUrl"
+
     ></iframe>
 
     <div
@@ -122,4 +99,6 @@
       </p>
     </div>
   </div>
+  <button class="split-grip grip-preview" aria-label="Resize preview" title="Drag or use arrow keys to resize"
+    on:pointerdown="resizePanel($event, 'preview')" on:keydown="resizePanel($event, 'preview')"></button>
 </aside>

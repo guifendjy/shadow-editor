@@ -1,3 +1,4 @@
+import panels from "./panels.js";
 import diskSyncModule from "./disk-sync.js";
 import storageModule from "./storage-status.js";
 import iconModule from "./icons.js";
@@ -72,6 +73,19 @@ export default function () {
     supportsFolders: typeof window.showDirectoryPicker === "function",
     diskPanelOpen: false,
     compact: compactLayout(),
+    async saveCurrentProject() {
+      if (this.supportsFolders) return this.saveWorkspace();
+      if (await this.persistProject()) {
+        this.browserSaved = true;
+        setTimeout(() => { this.browserSaved = false; }, 1800);
+      }
+    },
+    browserSaved: false,
+    toggleKeyboard() {
+      const input = this.Terminal.textarea;
+      if (document.activeElement === input) this.Terminal.blur();
+      else this.Terminal.focus();
+    },
     positionActions(event) {
       const rect = event.currentTarget.getBoundingClientRect();
       const menu = document.getElementById("file-actions");
@@ -80,6 +94,7 @@ export default function () {
     },
     selectPanel(panel) {
       this.isMobile = panel !== "files";
+      this.previewExpanded = false;
       this.showPreview = panel === "preview";
       this.showTerminal = panel === "terminal";
       if (this.showTerminal) requestAnimationFrame(() => this.fitAddon.fit());
@@ -106,16 +121,10 @@ export default function () {
 
     // 3. Independent Window Context Methods
     togglePreview() {
-      this.showPreview = !this.showPreview;
+      if (this.showPreview) this.minimizePreview();
+      else this.showPreview = true;
     },
-    refreshPreview() {
-      const iframe = document.getElementById("preview-iframe");
-      if (!iframe || !iframe.src || !this.previewUrl) return;
-      let url = new URL(iframe.src);
-      url.searchParams.set("t", Date.now());
-      iframe.src = url.toString();
-      this.logToOutput("System", "Preview refreshed.", "info");
-    },
+    ...panels,
     handleWindowResizeEffect() {
       const cleanupKeybindings = this.installKeybindings();
       const cleanupPersistence = this.initializePersistence();
@@ -129,6 +138,7 @@ export default function () {
         const compact = compactLayout();
         if (this.compact === compact) return;
         this.compact = compact;
+        this.previewExpanded = false;
         this.isMobile = compact;
         this.diskPanelOpen = false;
       };

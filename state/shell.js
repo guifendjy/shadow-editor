@@ -32,6 +32,7 @@ export default {
       try {
         this.logToOutput("System", "Booting WebContainer runtime...");
         this.WebContainerInstance = await this.bootWebContainer();
+        await this.connectPreview?.(this.WebContainerInstance);
         stage = "mount";
         await this.WebContainerInstance.mount(fileSystemTree || {});
         const restored = projectOptions.snapshot;
@@ -175,6 +176,7 @@ export default {
     this.WebContainerInstance = null;
     this.shellProcess = null;
     this.runtime.watcher = null;
+    this.resetPreview?.();
     this.previewUrl = null;
     this.showPreview = false;
     for (const cleanup of [
@@ -274,7 +276,7 @@ export default {
   async startShell(webcontainerInstance, terminal, session = null, first = true) {
     if (first) {
       const unsubscribe = webcontainerInstance.on("server-ready", (port, url) => {
-        this.previewUrl = url;
+        this.resetPreview(url);
         if (this.compact) this.selectPanel("preview");
         else this.showPreview = true;
         this.logToOutput(

@@ -1,7 +1,7 @@
 <!-- TERMINAL AREA AND LOGS -->
 <div
   s-show="showTerminal"
-  class="h-80 flex flex-col shrink-0 border border-slate-800"
+  class="terminal-panel h-80 flex flex-col shrink-0 border border-slate-800"
 >
   <!-- bottom tab toggle -->
   <div
@@ -74,6 +74,7 @@
   </template>
   <div class="session-bar" s-show="activeBottomTab === 'terminal'">
     <div class="session-tabs">
+      <svg class="shell-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
       <template s-for="sid in sessionIds">
         <button on:click="switchSession(sid)" s-class="activeSession === sid ? 'selected-shell' : 'idle-shell'" s-text="'Shell ' + sid"></button>
       </template>
@@ -100,6 +101,9 @@
       <button type="button" aria-label="Space" on:click="sendTerminalKey('space')">␣</button>
       <button type="button" aria-label="Enter" on:click="sendTerminalKey('enter')">↵</button>
       <button type="button" aria-label="Interrupt" on:click="sendTerminalKey('interrupt')">Ctrl C</button>
+      <button type="button" aria-label="Toggle keyboard" on:click="toggleKeyboard()">
+        <svg width="21" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="1" width="22" height="16" rx="3"/><path stroke-dasharray="2 2" d="M5 6h15M5 9h15"/><path d="M7 13h10"/></svg>
+      </button>
     </div>
   </div>
   <!-- output logs-->
@@ -132,4 +136,6 @@
       </div>
     </template>
   </div>
+  <button class="split-grip grip-terminal" aria-label="Resize editor and terminal" title="Drag or use arrow keys to resize"
+    on:pointerdown="resizePanel($event, 'terminal')" on:keydown="resizePanel($event, 'terminal')"></button>
 </div>

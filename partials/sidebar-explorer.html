@@ -179,5 +179,7 @@
         </template>
       </div>
     </div>
-  </aside>
+    <button class="split-grip grip-explorer" aria-label="Resize explorer" title="Drag or use arrow keys to resize"
+    on:pointerdown="resizePanel($event, 'explorer')" on:keydown="resizePanel($event, 'explorer')"></button>
+</aside>
 </template>

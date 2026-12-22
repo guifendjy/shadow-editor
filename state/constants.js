@@ -61,8 +61,8 @@ export const TERMINAL_OPTIONS = {
   convertEol: true,
   cursorBlink: true,
   theme: {
-    background: "#020617",
-    foreground: "#94a3b8",
+    background: "#090f17",
+    foreground: "#c1cbd7",
     cursor: "#22d3ee",
     selectionBackground: "rgba(6, 182, 212, 0.3)",
   },

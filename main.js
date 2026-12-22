@@ -37,6 +37,7 @@ async function startEditor() {
     throw new Error("WebContainer isolation unavailable");
   }
   new Realm().initialize();
+  document.getElementById("launch")?.remove();
 }
 
 startEditor().catch(error => {
